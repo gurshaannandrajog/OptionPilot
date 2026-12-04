@@ -21,7 +21,26 @@ export function blackScholesPrice(i: PricingInput): number {
 export function blackScholesGreeks(i: PricingInput): Greeks {
   validate(i);
   const {optionType,spot:s,strike:k,volatility:sigma,timeYears:t,riskFreeRate:r,carry:q}=i;
-  if (t === 0 || sigma === 0) return {delta:t===0 ? (optionType==='call' ? (s>k?1:s<k?0:0.5) : (s<k?-1:s>k?0:-0.5)) : 0, gamma:0, vegaPerIvPoint:0, thetaPerDay:0};
+  if (t === 0) return {delta:optionType==='call' ? (s>k?1:s<k?0:0.5) : (s<k?-1:s>k?0:-0.5), gamma:0, vegaPerIvPoint:0, thetaPerDay:0};
+  if (sigma === 0) {
+    const discQ=Math.exp(-q*t), discR=Math.exp(-r*t), spotPv=s*discQ, strikePv=k*discR;
+    const deterministicMoneyness=spotPv-strikePv;
+    const kinkTolerance=4*Number.EPSILON*Math.max(Math.abs(spotPv),Math.abs(strikePv));
+    let delta=0, thetaAnnual=0, vegaPerIvPoint=0;
+    if (Math.abs(deterministicMoneyness) <= kinkTolerance) {
+      // At the forward payoff kink, delta is the midpoint of its one-sided limits.
+      // Gamma has no finite classical derivative there; zero is a display sentinel.
+      // Vega is the right derivative because volatility cannot be negative.
+      delta=(optionType==='call'?1:-1)*discQ/2;
+      vegaPerIvPoint=spotPv*Math.sqrt(t)/(100*Math.sqrt(2*Math.PI));
+    } else if ((optionType==='call' && deterministicMoneyness>0) || (optionType==='put' && deterministicMoneyness<0)) {
+      delta=(optionType==='call'?1:-1)*discQ;
+      thetaAnnual=optionType==='call' ? q*spotPv-r*strikePv : r*strikePv-q*spotPv;
+    }
+    const greeks={delta,gamma:0,vegaPerIvPoint,thetaPerDay:thetaAnnual/365};
+    if (!Object.values(greeks).every(Number.isFinite)) throw new RangeError('Greeks exceed the supported numeric range.');
+    return greeks;
+  }
   const rootT=Math.sqrt(t), d1=(Math.log(s/k)+(r-q+0.5*sigma*sigma)*t)/(sigma*rootT), d2=d1-sigma*rootT, pdf=normalPdf(d1), discQ=Math.exp(-q*t), discR=Math.exp(-r*t);
   const delta=optionType==='call' ? discQ*normalCdf(d1) : discQ*(normalCdf(d1)-1);
   const gamma=discQ*pdf/(s*sigma*rootT);

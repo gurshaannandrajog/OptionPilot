@@ -4,7 +4,7 @@ These rules apply to all work in the OptionPilot repository.
 
 1. **Develop incrementally.** OptionPilot follows iterative and incremental software development. Always modify the existing application; never recreate the project from scratch.
 2. **Preserve behavior and data.** Preserve existing calculator features, mathematical formulas, scenario storage, and user data compatibility unless a change is explicitly requested.
-3. **Read project documentation first.** Before implementing substantial changes, read `README.md`, `docs/SRS.md`, `docs/ARCHITECTURE.md`, and `docs/RELEASE_PROCESS.md`.
+3. **Read project documentation first.** Before implementing substantial changes, read `README.md`, `docs/OPTIONCALC_SRS.md`, `docs/OPTIONCALC_ARCHITECTURE.md`, and `docs/RELEASE_PROCESS.md`.
 4. **Keep responsibilities modular.** Keep financial calculations, validation, UI, risk management, and storage logic modular.
 5. **Cover calculation and risk changes.** Add or update tests for changes affecting calculations or risk outputs.
 6. **Verify before completion.** Before declaring work complete, run `npm test` and `npm run build`; report any failures.

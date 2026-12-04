@@ -1,78 +1,429 @@
-import { useMemo, useState, type ReactNode } from 'react';
-import { ArrowDownRight, ArrowUpRight, BookOpen, ChevronDown, Clipboard, Download, Info, Pencil, Shield, SlidersHorizontal, Trash2, Upload, Wallet } from 'lucide-react';
-import { DEFAULT_SCENARIO, type Scenario } from './domain/types';
-import { scenarioErrors } from './domain/validation';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+import { Activity, ChevronDown, Download, HelpCircle, Languages, Menu, Moon, Settings, Sun, User, Wallet, Upload, X, Monitor } from 'lucide-react';
+import { DEFAULT_SCENARIO } from './domain/types';
+import type { Greeks, GreekBasis, GreekMode, PremiumMode, Scenario } from './domain/types';
+import { validateDraft } from './domain/validation';
 import { calculateDashboard } from './risk/calculator';
-import { exportScenario, parseScenarioImport, readSaved, writeSaved, type SavedScenario } from './storage/scenarios';
-import { money, number, signed } from './utils/format';
+import {
+  clearCalculatorData, deleteSaved, exportScenario, libraryKey, parseScenarioImport,
+  readDraftRecord, readLibrary, recoverSaved, writeDraft, writeSaved,
+} from './storage/scenarios';
+import type { SavedScenario, ScenarioMetadata } from './storage/scenarios';
+import { migrateScenario } from './storage/migration';
+import type { LegacyScenario, MigrationChoices } from './storage/migration';
+import { CalculatorResults, formatRange } from './components/CalculatorResults';
+import { LegacyRecovery } from './components/LegacyRecovery';
+import { number } from './utils/format';
 
-type SectionProps={title:string;hint?:string;children:ReactNode;icon?:React.ReactNode;className?:string};
-function Section({title,hint,children,icon,className=''}:SectionProps){return <section className={`panel ${className}`}><div className="panel-head"><div>{icon&&<span className="panel-icon">{icon}</span>}<h2>{title}</h2></div>{hint&&<p>{hint}</p>}</div>{children}</section>}
-type FieldProps={label:string;value:number;onChange:(v:number)=>void;unit?:string;step?:number|'any';min?:number;help?:string};
-function Field({label,value,onChange,unit,step='any',min,help}:FieldProps){return <label className="field"><span>{label}{help&&<span className="tip" title={help} aria-label={help}>i</span>}</span><div className="input-wrap"><input type="number" inputMode="decimal" step={step} min={min} value={Number.isFinite(value)?value:''} onChange={e=>onChange(e.target.value===''?NaN:Number(e.target.value))}/>{unit&&<em>{unit}</em>}</div></label>}
-function App(){
- const inr=(value:number)=>`₹${number(value*scenario.usdInr)}`;
- const [scenario,setScenario]=useState<Scenario>(()=>{try{const raw=localStorage.getItem('optionpilot.draft.v1');if(raw){const p=JSON.parse(raw) as Partial<Scenario>;return {...DEFAULT_SCENARIO,...p};}}catch{}return DEFAULT_SCENARIO;});
- const [saved,setSaved]=useState<SavedScenario[]>(()=>readSaved()); const [name,setName]=useState(''); const [notice,setNotice]=useState(''); const [showMath,setShowMath]=useState(false);
- const update=(key:keyof Scenario,value:number|string)=>{const next={...scenario,[key]:value};setScenario(next);try{localStorage.setItem('optionpilot.draft.v1',JSON.stringify(next));}catch{}};
- const errors=useMemo(()=>scenarioErrors(scenario),[scenario]); const calculation=useMemo(()=>{if(errors.length)return {result:null as ReturnType<typeof calculateDashboard>|null,error:''};try{return {result:calculateDashboard(scenario),error:''};}catch(e){return {result:null as ReturnType<typeof calculateDashboard>|null,error:e instanceof Error?e.message:'Calculation is outside the supported numeric range.'};}},[scenario,errors]); const result=calculation.result;
- const n=(key:keyof Scenario)=>(v:number)=>update(key,v);
- const save=()=>{if(errors.length){setNotice('Fix input errors before saving.');return}const item:SavedScenario={id:crypto.randomUUID(),name:name.trim()||`Plan ${new Date().toLocaleString()}`,createdAt:new Date().toISOString(),scenario:{...scenario}};const next=[item,...saved];setSaved(next);writeSaved(next);setName('');setNotice('Scenario saved on this device.');};
- const remove=(id:string)=>{const next=saved.filter(x=>x.id!==id);setSaved(next);writeSaved(next);};
- const rename=(item:SavedScenario)=>{const value=prompt('Rename saved scenario',item.name);if(value===null||!value.trim())return;const next=saved.map(x=>x.id===item.id?{...x,name:value.trim()}:x);setSaved(next);writeSaved(next);setNotice('Scenario renamed.');};
- const download=()=>{const blob=new Blob([exportScenario(scenario,name||'OptionPilot scenario')],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='optionpilot-scenario.json';a.click();URL.revokeObjectURL(a.href);setNotice('Scenario JSON exported.');};
- const importFile=async(file?:File)=>{if(!file)return;try{const imported=parseScenarioImport(await file.text());setScenario(imported.scenario);setName(imported.name);localStorage.setItem('optionpilot.draft.v1',JSON.stringify(imported.scenario));setNotice('Scenario imported and loaded.');}catch(e){setNotice(e instanceof Error?e.message:'Could not import scenario.');}};
- const copy=async()=>{if(!result)return;const text=`OptionPilot ${scenario.optionType.toUpperCase()} | BTC $${scenario.spot} | TP net ${money(result.tp.netPnlPerContract)} (${result.tp.netRoiPct===null?'n/a':number(result.tp.netRoiPct)+'%'}) | SL net ${money(result.sl.netPnlPerContract)} (${result.sl.netRoiPct===null?'n/a':number(result.sl.netRoiPct)+'%'}) | Reward/risk ${result.rewardRisk?number(result.rewardRisk)+'x':'not available'}`;try{await navigator.clipboard.writeText(text);setNotice('Summary copied.')}catch{setNotice('Clipboard access unavailable.')}};
- const clear=()=>{if(!confirm('Clear saved scenarios and this device’s draft? This cannot be undone.'))return;localStorage.removeItem('optionpilot.draft.v1');const next:SavedScenario[]=[];writeSaved(next);setSaved(next);setScenario(DEFAULT_SCENARIO);setNotice('Local scenarios and draft cleared.');};
- const input=(key:keyof Scenario,label:string,unit?:string,step?:number,min?:number,help?:string)=><Field label={label} value={Number(scenario[key])} onChange={n(key)} unit={unit} step={step} min={min} help={help}/>;
- return <main className="app-shell">
-  <header className="topbar"><a className="brand" href="#top" aria-label="OptionPilot home"><span className="brand-mark">OP</span><span>option<span className="brand-light">pilot</span><small>BTC OPTIONS WORKBENCH</small></span></a><div className="top-actions"><span className="local-badge"><span/> Local only</span><button className="icon-button" onClick={()=>setShowMath(v=>!v)} aria-expanded={showMath}><BookOpen size={16}/> Math notes</button></div></header>
-  <div className="page" id="top"><div className="eyebrow">SCENARIO PLANNER <span>•</span> ITERATION 1</div><div className="hero-row"><div><h1>Know your exits<br/><span>before you enter.</span></h1><p className="lede">Model a BTC options idea with transparent assumptions. Every price below is a scenario, not a quote or trade instruction.</p></div><div className="hero-stat"><span>BTC SPOT</span><strong>{money(scenario.spot)}</strong><small>{scenario.optionType.toUpperCase()} · {number(scenario.currentIvPct)}% IV</small></div></div>
-  {notice&&<div className="notice" role="status">{notice}<button aria-label="Dismiss notification" onClick={()=>setNotice('')}>×</button></div>}
-  {showMath&&<div className="math-banner"><Info size={17}/><div><strong>Model notes & formulas</strong><p><code>Expected move M = S × (ATM IV / 100) × √(h / 8,760)</code></p><p><code>d₁ = [ln(S/K) + (r − q + σ²/2)T] / (σ√T); d₂ = d₁ − σ√T</code></p><p><code>Greek exit ≈ entry + Δ·dS + ½Γ·dS² + Vegaₚₚ·dIVₚₚ + Theta_day·elapsed_days</code></p><p>Black–Scholes assumes European exercise, lognormal price dynamics and constant IV/rates. Greek units: delta per $1 BTC, gamma per $1², vega per IV percentage point, theta per day. Entry calibration shifts the model exit by observed premium minus model entry. Simulated exit subtracts your assumed spread/slippage adjustment. Bands show terminal ranges, not touch odds. Nothing here predicts a path or guarantees a fill.</p></div></div>}
-  <div className="dashboard-grid">
-   <div className="main-column">
-    <Section title="Contract & market" hint="Enter a hypothetical contract. No exchange connection." icon={<SlidersHorizontal size={16}/> }>
-      <div className="option-toggle" role="group" aria-label="Option type"><button className={scenario.optionType==='call'?'selected call':''} onClick={()=>update('optionType','call')} aria-pressed={scenario.optionType==='call'}>CALL <span>CE</span></button><button className={scenario.optionType==='put'?'selected put':''} onClick={()=>update('optionType','put')} aria-pressed={scenario.optionType==='put'}>PUT <span>PE</span></button></div>
-      <div className="field-grid">{input('spot','BTC spot','USD',1,0)}{input('strike','Strike','USD',1,0)}{input('entryPremium','Observed entry premium','USD / unit',0.01,0)}{input('currentIvPct','Current IV','%',0.1,0)}{input('atmIvPct','ATM IV for move','%',0.1,0)}{input('remainingHours','Hours to expiry','hours',0.25,0)}</div>
-      <details className="advanced"><summary>Carry, rates & contract units <ChevronDown size={14}/></summary><div className="field-grid">{input('riskFreePct','Risk-free rate','% / year',0.01)}{input('carryPct','Continuous carry / yield','% / year',0.01)}{input('multiplier','Contract multiplier','BTC / contract',0.001,0)}{input('lotSize','Lot size','contracts',1,0)}{input('quantity','Planned quantity','contracts',1,0)}</div><p className="micro-note">Multipliers, settlement and contract conventions are not prefilled from CoinDCX. Confirm them before treating this as exchange-equivalent.</p></details>
-    </Section>
-    <Section title="Expected BTC move" hint="Terminal range approximation; not a touch probability." icon={<ArrowUpRight size={16}/> }>
-      <div className="move-head"><div><span>1σ move over {number(scenario.expectedHours,1)}h</span><strong>±{money(result?.expected.move||0)}</strong></div><div className="move-controls">{input('expectedHours','Horizon','hours',0.25,0.01)}</div></div>
-      {result&&<div className="bands">{result.expected.bands.map(b=><div className="band" key={b.z}><span>{b.probability} range <small>±{b.z}σ</small></span><strong>{money(b.lower)} <i>to</i> {money(b.upper)}</strong></div>)}</div>}
-      <p className="micro-note">Uses annualized ATM IV × √(hours / 8,760). Symmetric normal-price bands are floored at $0; a maturity-matched IV is preferred.</p>{scenario.remainingHours>0&&(scenario.expectedHours<scenario.remainingHours/2||scenario.expectedHours>scenario.remainingHours*2)&&<p className="inline-warning" role="note">ATM IV maturity may not match the selected move horizon; term structure can affect this estimate.</p>}
-    </Section>
-    <Section title="Entry Greeks" hint="Manual inputs in the units shown. Model Greeks are also shown for comparison." icon={<Info size={16}/> }>
-      <div className="field-grid">{input('delta','Delta','premium / $1 BTC',0.01)}{input('gamma','Gamma','premium / $1² BTC',0.000001)}{input('vegaPerIvPoint','Vega','premium / 1 IV pp',0.1)}{input('thetaPerDay','Theta','premium / day',0.1)}</div>
-      {result&&<div className="greek-strip"><span>BS delta <b>{number(result.modelGreeks.delta,4)}</b></span><span>gamma <b>{number(result.modelGreeks.gamma,7)}</b></span><span>vega / pp <b>{number(result.modelGreeks.vegaPerIvPoint,4)}</b></span><span>theta / day <b>{number(result.modelGreeks.thetaPerDay,4)}</b></span></div>}
-    </Section>
-    <Section title="Independent TP & SL scenarios" hint="Each scenario has its own BTC level, time and IV change." icon={<ArrowDownRight size={16}/> }>
-     <div className="scenario-columns"><div className="scenario-box tp-box"><div className="scenario-title"><span className="dot green"/> Take profit</div><div className="field-grid">{input('targetSpot','BTC target','USD',1,0)}{input('targetElapsedHours','Exit after','hours',0.25,0)}{input('targetIvChangePp','IV change','pp',0.1)} </div></div><div className="scenario-box sl-box"><div className="scenario-title"><span className="dot red"/> Stop scenario</div><div className="field-grid">{input('stopSpot','BTC stop','USD',1,0)}{input('stopElapsedHours','Exit after','hours',0.25,0)}{input('stopIvChangePp','IV change','pp',0.1)}</div></div></div>
-     <div className="field-grid compact-grid">{input('exitAdjustment','Exit spread + slippage','premium / unit',0.01,0,'Subtracted from calibrated theoretical exit to simulate a less favorable sale.')}{input('feePctPerSide','Fee per side','% of premium',0.01,0)}{input('fixedFeePerSide','Fixed fee per side','USD / contract',0.01,0)}</div>
-     {result&&<div className="exit-table-wrap"><table className="exit-table"><thead><tr><th>Estimate</th><th><span className="profit-text">TP</span></th><th><span className="loss-text">SL</span></th></tr></thead><tbody><tr><td>Raw Black–Scholes</td><td>{money(result.tp.modelRaw)}</td><td>{money(result.sl.modelRaw)}</td></tr><tr><td>Entry-calibrated model</td><td>{money(result.tp.modelCalibrated)}</td><td>{money(result.sl.modelCalibrated)}</td></tr><tr><td>Greek approximation</td><td>{result.tp.greekEstimate>=0?money(result.tp.greekEstimate):<span className="loss-text">{money(result.tp.greekEstimate)} · invalid</span>}</td><td>{result.sl.greekEstimate>=0?money(result.sl.greekEstimate):<span className="loss-text">{money(result.sl.greekEstimate)} · invalid</span>}</td></tr><tr className="sim-row"><td>Simulated exit premium</td><td>{money(result.tp.simulatedExit)}</td><td>{money(result.sl.simulatedExit)}</td></tr><tr><td>Model vs Greek difference</td><td>{money(result.tp.modelGreekDifference)} ({result.tp.modelGreekDifferencePct===null?'—':number(result.tp.modelGreekDifferencePct)+'%'})</td><td>{money(result.sl.modelGreekDifference)} ({result.sl.modelGreekDifferencePct===null?'—':number(result.sl.modelGreekDifferencePct)+'%'})</td></tr><tr><td>Net P&L / contract</td><td className={result.tp.netPnlPerContract>=0?'profit-text':'loss-text'}>{signed(result.tp.netPnlPerContract)} {money(Math.abs(result.tp.netPnlPerContract))}<small className="inr-value">{inr(result.tp.netPnlPerContract)}</small></td><td className={result.sl.netPnlPerContract>=0?'profit-text':'loss-text'}>{signed(result.sl.netPnlPerContract)} {money(Math.abs(result.sl.netPnlPerContract))}<small className="inr-value">{inr(result.sl.netPnlPerContract)}</small></td></tr><tr><td>Planned total · {number(scenario.quantity,0)} contracts</td><td className={result.tp.netPnlPerContract*scenario.quantity>=0?'profit-text':'loss-text'}>{signed(result.tp.netPnlPerContract*scenario.quantity)} {money(Math.abs(result.tp.netPnlPerContract*scenario.quantity))}<small className="inr-value">{inr(result.tp.netPnlPerContract*scenario.quantity)}</small></td><td className={result.sl.netPnlPerContract*scenario.quantity>=0?'profit-text':'loss-text'}>{signed(result.sl.netPnlPerContract*scenario.quantity)} {money(Math.abs(result.sl.netPnlPerContract*scenario.quantity))}<small className="inr-value">{inr(result.sl.netPnlPerContract*scenario.quantity)}</small></td></tr><tr><td>Net ROI</td><td>{result.tp.netRoiPct===null?'—':`${number(result.tp.netRoiPct)}%`}</td><td>{result.sl.netRoiPct===null?'—':`${number(result.sl.netRoiPct)}%`}</td></tr></tbody></table></div>}
-     <p className="micro-note"><strong>Simulated</strong> = calibrated model exit less your assumed adjustment; fees are estimated. BTC stop, premium stop, modeled premium and actual fill are different things.</p>
-    </Section>
-   </div>
-   <aside className="side-column">
-    <Section title="Risk & sizing" hint="Whole contracts, constrained by risk and capital." icon={<Shield size={16}/> } className="risk-panel">
-      <div className="field-grid">{input('accountCapital','Available account capital','USD',1,0)}{input('maxRiskPct','Risk budget','% capital',0.1,0)}{input('premiumStopPct','Premium stop loss','% premium',0.1,0)}</div>
-      {result&&<><div className="risk-budget"><span>Risk budget</span><strong>{money(result.riskBudget)}<small className="inr-value">{inr(result.riskBudget)}</small></strong></div><div className="risk-metrics"><div><span>Premium loss cap</span><b>{money(result.premiumStop)} / unit</b><small>−{number(scenario.premiumStopPct)}% of entry premium</small></div><div><span>Maximum premium risk</span><b>{money(result.maxLossPerContract)} / contract</b><small>Full premium + entry fees</small></div><div><span>BTC stop modeled loss</span><b className={result.sl.netPnlPerContract<0?'loss-text':'profit-text'}>{money(Math.abs(Math.min(0,result.sl.netPnlPerContract)))} / contract</b><small>At scenario assumptions</small></div><div><span>Risk-based quantity</span><b>{result.sizedContracts===null?'Not inferable':`${number(result.sizedContracts,0)} contracts`}</b><small>{result.maxCapitalContracts} max by premium capital</small></div></div><div className="sizing-note">{result.sizedContracts===null?'SL scenario does not estimate a positive loss; position sizing from this stop is not inferable.':result.sizedContracts===0?'No whole lot fits both the risk budget and available capital.':`Suggested ceiling from entered assumptions: ${number(result.sizedContracts,0)} contract(s).`}</div><div className="reward-box"><span>Reward / risk</span><strong>{result.rewardRisk===null?'—':`${number(result.rewardRisk,2)}×`}</strong><small>{result.rewardRisk===null?'Requires positive TP and negative SL net P&L':'Based on net scenario P&L per contract'}</small></div></>}
-    </Section>
-    <Section title="Model checks" hint="Compare sources before relying on a scenario." icon={<Info size={16}/> }>
-      {result&&<><div className="check-row"><span>Model entry premium</span><b>{money(result.modelEntry)}</b></div><div className="check-row"><span>Observed entry premium</span><b>{money(scenario.entryPremium)}</b></div><div className="check-row"><span>Entry calibration shift</span><b>{signed(scenario.entryPremium-result.modelEntry)}</b></div><div className="check-row"><span>TP / SL IV</span><b>{number(scenario.currentIvPct+scenario.targetIvChangePp)}% / {number(scenario.currentIvPct+scenario.stopIvChangePp)}%</b></div><div className="check-row"><span>USD display conversion</span><b>₹{number(scenario.usdInr,2)} / USD</b></div><p className="micro-note">INR conversion is display-only; calculation inputs remain USD. Entry calibration is a constant premium offset, not a fitted volatility surface.</p></>}
-    </Section>
-    <Section title="Saved plans" hint="Stored in this browser only." icon={<Wallet size={16}/> }>
-      <div className="save-row"><input aria-label="Scenario name" placeholder="Name this scenario" value={name} onChange={e=>setName(e.target.value)}/><button className="primary-button" onClick={save}>Save</button></div>
-      <div className="saved-actions"><button onClick={download}><Download size={14}/> Export JSON</button><label className="file-button"><Upload size={14}/> Import JSON<input type="file" accept="application/json,.json" onChange={e=>{void importFile(e.target.files?.[0]);e.currentTarget.value='';}}/></label><button onClick={()=>void copy()}><Clipboard size={14}/> Copy summary</button></div>
-      <div className="saved-list">{saved.length===0?<p className="empty-state">No saved plans yet.</p>:saved.map(item=><div className="saved-item" key={item.id}><button className="saved-name" onClick={()=>{setScenario(item.scenario);setName(item.name);setNotice(`Loaded “${item.name}”.`)}}><b>{item.name}</b><small>{item.scenario.optionType.toUpperCase()} · {money(item.scenario.spot)} · {new Date(item.createdAt).toLocaleDateString()}</small></button><button className="delete-button" onClick={()=>rename(item)} aria-label={`Rename ${item.name}`} title="Rename scenario"><Pencil size={14}/></button><button className="delete-button" onClick={()=>remove(item.id)} aria-label={`Delete ${item.name}`} title="Delete scenario"><Trash2 size={15}/></button></div>)}</div>
-      <button className="clear-button" onClick={clear}>Clear local data</button>
-    </Section>
-   </aside>
-  </div>
-  {(errors.length>0||calculation.error)&&<div className="validation-panel" role="alert"><strong>{calculation.error?'Could not calculate this scenario':'Please correct these inputs'}</strong>{calculation.error?<p>{calculation.error}</p>:<ul>{errors.map(e=><li key={e}>{e}</li>)}</ul>}</div>}
-  {result&&(Math.abs(result.tp.modelGreekDifferencePct||0)>25||Math.abs(result.sl.modelGreekDifferencePct||0)>25||result.tp.greekEstimate<0||result.sl.greekEstimate<0||scenario.remainingHours<24||(result.rewardRisk!==null&&result.rewardRisk<1))&&<div className="warning-panel"><Info size={17}/><div><strong>Scenario reliability check</strong><p>{scenario.remainingHours<24?'Less than 24 hours remain; Greeks can change rapidly near expiry. ':''}{Math.max(result.tp.modelGreekDifferencePct||0,result.sl.modelGreekDifferencePct||0)>25?'A full-model and Greek estimate differ by more than 25% in at least one scenario. ':''}{result.tp.greekEstimate<0||result.sl.greekEstimate<0?'A negative Greek premium is not a valid option price; treat that approximation as unusable. ':''}{result.rewardRisk!==null&&result.rewardRisk<1?'The modeled TP reward is below the modeled SL risk.':''}</p></div></div>}
-  <footer><span>OPTIONPILOT · LOCAL-FIRST DECISION SUPPORT</span><span>No live data · No execution · No financial advice</span></footer>
-  </div>
- </main>;
+type Theme = 'light' | 'dark' | 'system';
+type NumericKey = { [K in keyof Scenario]: Scenario[K] extends number | null ? K : never }[keyof Scenario];
+
+function safe<T>(read: () => T, fallback: T): T {
+  try { return read(); } catch { return fallback; }
 }
+
+function readTheme(): Theme {
+  const value = safe(() => localStorage.getItem('optionpilot.theme'), null);
+  return value === 'light' || value === 'dark' ? value : 'system';
+}
+
+function NumericField({ label, unit, value, change, hint, blank }: {
+  label: string; unit: string; value: number | null; change: (v: number | null) => void; hint?: string; blank?: null | 0;
+}) {
+  const [edit, setEdit] = useState<{ source: number | null; text: string }>();
+  const display = edit && Object.is(edit.source, value) ? edit.text : value === null || Number.isNaN(value) ? '' : String(value);
+  return <label className="field">
+    <span>{label}</span>
+    <div><input inputMode="decimal" value={display} onChange={e => {
+      const text = e.target.value;
+      const next = text.trim() === '' ? blank === undefined ? NaN : blank
+        : /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(text.trim()) ? Number(text) : NaN;
+      setEdit({ source: next, text });
+      change(next);
+    }} /><small>{unit}</small></div>
+    {hint && <small className="field-hint">{hint}</small>}
+  </label>;
+}
+
+function Step({ number: step, title, children, description }: {
+  number: number; title: string; children: ReactNode; description: string;
+}) {
+  return <section className="panel step" aria-labelledby={`step-${step}`}>
+    <div className="step-head"><span className="step-num" aria-hidden="true">{step}</span><div>
+      <h2 id={`step-${step}`}>{title}</h2><p>{description}</p>
+    </div></div>
+    {children}
+  </section>;
+}
+
+function App() {
+  const [initialDraft] = useState(() => safe(readDraftRecord, null));
+  const [scenario, setScenario] = useState(initialDraft?.scenario ?? DEFAULT_SCENARIO);
+  const draftMetadata = useRef<ScenarioMetadata>(initialDraft?.metadata ?? {});
+  const [draftRevision, setDraftRevision] = useState(0);
+  const [theme, setTheme] = useState(readTheme);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [desktopCollapsed, setDesktopCollapsed] = useState(false);
+  const [settings, setSettings] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [library, setLibrary] = useState(() => safe(readLibrary, { saved: [], pending: [] }));
+  const [name, setName] = useState(draftMetadata.current.name ?? '');
+  const [recovering, setRecovering] = useState<LegacyScenario | null>(null);
+  const mobileButton = useRef<HTMLButtonElement>(null);
+  const sidebarClose = useRef<HTMLButtonElement>(null);
+
+  function closeMobile(restoreFocus = true) {
+    setMobileOpen(false);
+    if (restoreFocus) mobileButton.current?.focus();
+  }
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    sidebarClose.current?.focus();
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMobileOpen(false);
+        mobileButton.current?.focus();
+      }
+    };
+    document.addEventListener('keydown', escape);
+    return () => document.removeEventListener('keydown', escape);
+  }, [mobileOpen]);
+
+  function persist(next: Scenario, message?: string) {
+    setScenario(next);
+    try {
+      writeDraft(next, undefined, draftMetadata.current);
+      if (message) setNotice(message);
+    } catch {
+      setNotice('Browser storage is unavailable. Export completed scenarios to keep a copy.');
+    }
+  }
+
+  function update<K extends keyof Scenario>(key: K, value: Scenario[K]) {
+    persist({ ...scenario, [key]: value });
+  }
+
+  function load(next: Scenario, title: string, metadata: ScenarioMetadata, message = 'Scenario loaded.') {
+    draftMetadata.current = { ...metadata, name: title };
+    setName(title);
+    setDraftRevision(value => value + 1);
+    persist(next, message);
+  }
+
+  function act(action: () => void) {
+    try { action(); }
+    catch (error) { setNotice(error instanceof Error ? error.message : 'This action could not be completed.'); }
+  }
+
+  const validation = useMemo(() => validateDraft(scenario), [scenario]);
+  const calculation = useMemo(() => {
+    if (validation.errors.length || validation.missing.length) return { result: null, failure: '' };
+    try { return { result: calculateDashboard(scenario), failure: '' }; }
+    catch (error) { return { result: null, failure: error instanceof Error ? error.message : 'Calculation failed. Review the inputs.' }; }
+  }, [scenario, validation]);
+  const { result } = calculation;
+  const positionExposure = scenario.quantity * scenario.exposureBtc;
+  const showManual = scenario.greekMode === 'manual' || Object.values(scenario.manualGreeks).some(value => !Number.isFinite(value));
+
+  function field(key: NumericKey, label: string, unit: string, options?: { blank?: null | 0; hint?: string }) {
+    return <NumericField label={label} unit={unit} value={scenario[key]} change={v => update(key, v)} {...options} />;
+  }
+
+  function band(low: NumericKey, high: NumericKey, label: string, unit: string) {
+    return <fieldset className="range-input"><legend>{label}</legend><div>
+      {field(low, `Low ${label.toLowerCase()}`, unit)}{field(high, `High ${label.toLowerCase()}`, unit)}
+    </div></fieldset>;
+  }
+
+  function changePremiumMode(mode: PremiumMode) {
+    const reference = scenario.premiumReferenceBtc > 0 ? scenario.premiumReferenceBtc : positionExposure;
+    if (mode === scenario.premiumMode) return;
+    if (Number.isFinite(reference) && reference > 0) {
+      const factor = mode === 'position' ? reference : 1 / reference;
+      const low = scenario.entryPremiumLow * factor, high = scenario.entryPremiumHigh * factor;
+      if ((!Number.isFinite(low) && !Number.isNaN(low)) || (!Number.isFinite(high) && !Number.isNaN(high))) {
+        setNotice('The quote cannot be converted at that BTC reference. Check the premium and exposure.');
+        return;
+      }
+      persist({ ...scenario, premiumMode: mode, premiumReferenceBtc: reference, entryPremiumLow: low, entryPremiumHigh: high });
+    } else {
+      // Require an explicit new quote when the previous basis cannot be converted.
+      persist({ ...scenario, premiumMode: mode, premiumReferenceBtc: 0, entryPremiumLow: 0, entryPremiumHigh: 0 },
+        'Enter the premium in the new denomination and set its BTC reference when required.');
+    }
+  }
+
+  function changeGreekBasis(basis: GreekBasis) {
+    if (basis === scenario.greekBasis) return;
+    const oldExposure = scenario.greekBasis === 'perBtc' ? 1 : scenario.greekReferenceBtc;
+    const newExposure = basis === 'perBtc' ? 1 : basis === 'contract' ? scenario.exposureBtc : positionExposure;
+    const convertible = oldExposure > 0 && newExposure > 0 && Number.isFinite(newExposure);
+    const values = { ...scenario.manualGreeks };
+    for (const key of Object.keys(values) as (keyof Greeks)[]) values[key] = convertible ? values[key] / oldExposure * newExposure : NaN;
+    if (Object.values(values).some(value => value === Infinity || value === -Infinity)) {
+      setNotice('The Greeks cannot be converted at that exposure. Check the exposure and Greek values.');
+      return;
+    }
+    persist({ ...scenario, greekBasis: basis, greekReferenceBtc: basis !== 'perBtc' && convertible ? newExposure : 0, manualGreeks: values },
+      convertible ? undefined : 'Enter the manual Greeks in the new basis and set their BTC reference.');
+  }
+
+  function save() {
+    if (!result) return;
+    act(() => {
+      const item: SavedScenario = { id: crypto.randomUUID(), name: name.trim() || 'Scenario', createdAt: new Date().toISOString(), scenario };
+      writeSaved([item, ...readLibrary().saved]);
+      setLibrary(readLibrary());
+      setNotice('Scenario saved on this device.');
+    });
+  }
+
+  function rename(item: SavedScenario) {
+    const next = window.prompt('Rename scenario', item.name)?.trim();
+    if (!next) return;
+    act(() => {
+      writeSaved(readLibrary().saved.map(x => libraryKey(x) === libraryKey(item) ? { ...x, name: next } : x));
+      setLibrary(readLibrary());
+      setNotice('Scenario renamed.');
+    });
+  }
+
+  async function importFile(file?: File) {
+    if (!file) return;
+    try {
+      const data = parseScenarioImport(await file.text());
+      if (data.kind === 'legacy') {
+        setRecovering(data.legacy);
+        document.getElementById('saved-plans')?.scrollIntoView?.();
+      } else load(data.scenario, data.name, data.metadata, 'Scenario imported and loaded.');
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Unable to import this scenario.');
+    }
+  }
+
+  function recover(choices: MigrationChoices, asDraft: boolean) {
+    if (!recovering) return;
+    const savedRecord = !asDraft && !recovering.draft && recovering.origin !== 'import';
+    const item = savedRecord ? recoverSaved(recovering, choices) : null;
+    const converted = item?.scenario ?? migrateScenario({ ...recovering, draft: asDraft || recovering.draft }, choices);
+    const { id, createdAt, exportedAt } = recovering;
+    load(converted, recovering.name, { id: id === 'import' ? undefined : id, createdAt, exportedAt }, 'Legacy scenario converted and loaded. The original was retained.');
+    setRecovering(null);
+    setLibrary(readLibrary());
+  }
+
+  function exportFile() {
+    act(() => {
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob([exportScenario(scenario, name.trim() || 'OptionPilot scenario')], { type: 'application/json' }));
+      link.download = 'optionpilot-v2.json';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    });
+  }
+
+  async function copy() {
+    if (!result) return;
+    const lines = [
+      `OptionPilot · ${name.trim() || 'Scenario'} · ${scenario.optionType.toUpperCase()}`,
+      `BTC entry (USD): ${scenario.spotLow} to ${scenario.spotHigh} · strike: ${scenario.strike}`,
+      `BTC target / stop (USD): ${scenario.targetSpotLow} to ${scenario.targetSpotHigh} / ${scenario.stopSpotLow} to ${scenario.stopSpotHigh}`,
+      `Exposure: ${number(result.totalExposure, 12)} BTC · FX: ${scenario.usdInr} INR/USD`,
+      `Observed premium (position): ${formatRange(result.totalEntryPremium)}`,
+      `TP / SL simulated premium (position): ${formatRange(result.tp.simulatedTotal)} / ${formatRange(result.sl.simulatedTotal)}`,
+      `TP / SL net P&L (position): ${formatRange(result.tp.totalNet)} / ${formatRange(result.sl.totalNet)}`,
+      `BTC stop loss (position): ${formatRange(result.totalStopLoss)} · sizing: ${result.sizedContracts ?? 'Unavailable'} contracts`,
+      'Hypothetical scenario from entered assumptions.',
+    ];
+    try { await navigator.clipboard.writeText(lines.join('\n')); setNotice('Scenario summary copied.'); }
+    catch { setNotice('Clipboard access is unavailable. Export the scenario to keep a copy.'); }
+  }
+
+  return <div className={`shell ${desktopCollapsed ? 'sidebar-collapsed' : ''}`} data-theme={theme}>
+    <aside id="calculator-navigation" className={`sidebar ${mobileOpen ? 'open' : ''}`}>
+      <div className="side-brand"><b aria-hidden="true">OP</b><span>OptionPilot<small>BTC OPTIONS</small></span>
+        <button ref={sidebarClose} className="side-close" onClick={() => closeMobile()} aria-label="Close navigation"><X /></button>
+      </div>
+      <nav aria-label="Calculator navigation">
+        <button className="nav-active" aria-current="page" onClick={() => { document.getElementById('calculator-top')?.focus(); closeMobile(false); }}><Activity />Calculator</button>
+        <button onClick={() => { setSettings(value => !value); closeMobile(); }} aria-expanded={settings} aria-controls="calculator-settings"><Settings />Settings</button>
+        <button onClick={() => { document.getElementById('saved-plans')?.focus(); closeMobile(false); }}><Wallet />Saved plans</button>
+        <button disabled><User />Profile<span className="soon">Inactive</span></button>
+        <button onClick={() => { document.getElementById('calculator-help')?.focus(); closeMobile(false); }}><HelpCircle />Help</button>
+      </nav>
+      <div className="side-foot">Local calculator</div>
+    </aside>
+    <div className="backdrop" aria-hidden="true" onClick={() => closeMobile()} />
+    <main className="content" id="calculator-top" tabIndex={-1}>
+      <header className="header">
+        <button ref={mobileButton} className="menu" aria-label={mobileOpen ? 'Close navigation' : 'Open navigation'}
+          aria-expanded={mobileOpen} aria-controls="calculator-navigation" onClick={() => mobileOpen ? closeMobile() : setMobileOpen(true)}><Menu /></button>
+        <button className="desktop-menu" aria-label={desktopCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-expanded={!desktopCollapsed} aria-controls="calculator-navigation" onClick={() => setDesktopCollapsed(value => !value)}><Menu /></button>
+        <div className="crumb">Calculator <span>/</span> Scenario</div><span className="local">Local only</span>
+      </header>
+      <div className="page">
+        <div className="title-row"><div><h1>Plan an option scenario</h1><p>Model a BTC option with USD price ranges and INR premiums and P&L.</p></div></div>
+        <section id="calculator-settings" className="settings panel" hidden={!settings}>
+          <div className="section-title"><h2>Settings</h2><button className="close" onClick={() => setSettings(false)} aria-label="Close settings"><X /></button></div>
+          <div className="setting-row"><b>Theme</b><div className="theme-options" role="group" aria-label="Theme">
+            {(['light', 'dark', 'system'] as const).map(t => <button key={t} aria-pressed={theme === t} className={theme === t ? 'chosen' : ''}
+              onClick={() => { setTheme(t); act(() => localStorage.setItem('optionpilot.theme', t)); }}>
+              {t === 'light' ? <Sun /> : t === 'dark' ? <Moon /> : <Monitor />}{t[0].toUpperCase() + t.slice(1)}
+            </button>)}
+          </div></div>
+          <div className="setting-row"><b>Language</b><label className="language"><Languages aria-hidden="true" /><select aria-label="Language (English only)" disabled><option>English</option></select></label></div>
+        </section>
+        {notice && <div className="notice" role="status">{notice}<button onClick={() => setNotice('')} aria-label="Dismiss notification"><X /></button></div>}
+
+        <div key={draftRevision}>
+          <Step number={1} title="Contract details" description="Use USD for BTC prices and INR for the observed option premium.">
+            <div className="option-toggle" role="group" aria-label="Option type">
+              {(['call', 'put'] as const).map(type => <button key={type} aria-pressed={scenario.optionType === type}
+                className={scenario.optionType === type ? 'sel' : ''} onClick={() => update('optionType', type)}>{type.toUpperCase()}</button>)}
+            </div>
+            <div className="fields two">
+              {band('spotLow', 'spotHigh', 'BTC entry', 'USD / BTC')}
+              {field('strike', 'Strike price', 'USD / BTC')}
+              <label className="select-field">Premium denomination<select value={scenario.premiumMode} onChange={e => changePremiumMode(e.target.value as PremiumMode)}>
+                <option value="perBtc">INR per BTC of exposure</option><option value="position">INR total for quoted exposure</option>
+              </select></label>
+              {band('entryPremiumLow', 'entryPremiumHigh', 'Observed premium', scenario.premiumMode === 'position' ? 'INR total' : 'INR / BTC')}
+              {scenario.premiumMode === 'position' && <div>
+                {field('premiumReferenceBtc', 'BTC exposure covered by the quote', 'BTC', { blank: 0, hint: 'Changing planned quantity leaves this quote reference fixed. Editing the reference reinterprets the quote.' })}
+                <button className="outline" disabled={!Number.isFinite(positionExposure) || positionExposure <= 0}
+                  onClick={() => update('premiumReferenceBtc', positionExposure)}>Use planned BTC exposure as quote reference</button>
+              </div>}
+              {field('usdInr', 'USD/INR conversion rate', 'INR / USD', { hint: 'Enter INR for one USD. Used for theoretical premiums and Greek changes. BTC levels stay in USD.' })}
+              {field('currentIvPct', 'Current IV', '%')}
+              {field('remainingHours', 'Time to expiry', 'hours')}
+              {field('atmIvPct', 'ATM IV for expected move', '%')}
+              {field('expectedHours', 'Expected move horizon', 'hours')}
+            </div>
+            <details><summary>Pricing assumptions and Greeks <ChevronDown /></summary>
+              <div className="fields two">
+                {field('riskFreePct', 'Risk-free rate', '% / year', { blank: 0 })}{field('carryPct', 'Carry / yield', '% / year', { blank: 0 })}
+                <label className="select-field">Greek estimate mode<select value={scenario.greekMode} onChange={e => update('greekMode', e.target.value as GreekMode)}>
+                  <option value="model">Black–Scholes-derived</option><option value="manual">Manual</option>
+                </select></label>
+                {showManual && <label className="select-field">Manual Greek basis<select value={scenario.greekBasis} onChange={e => changeGreekBasis(e.target.value as GreekBasis)}>
+                  <option value="perBtc">Per BTC of exposure</option><option value="contract">Per contract</option><option value="position">For the quoted position</option>
+                </select></label>}
+              </div>
+              {showManual && <>
+                <p>Enter USD-based Greeks. Delta uses a USD BTC move, gamma is the change in delta per USD move, vega uses one IV percentage point, and theta uses one elapsed day.</p>
+                {scenario.greekBasis !== 'perBtc' && <div>
+                  {field('greekReferenceBtc', 'BTC exposure covered by these Greeks', 'BTC', { blank: 0, hint: 'Use the original exposure for the quoted contract or position.' })}
+                  <button className="outline" disabled={!(scenario.greekBasis === 'contract' ? scenario.exposureBtc > 0 : positionExposure > 0 && Number.isFinite(positionExposure))}
+                    onClick={() => update('greekReferenceBtc', scenario.greekBasis === 'contract' ? scenario.exposureBtc : positionExposure)}>Use current exposure as Greek reference</button>
+                </div>}
+                <div className="fields two">{([
+                  ['delta', 'Delta', 'USD / USD'], ['gamma', 'Gamma', 'delta / USD'],
+                  ['vegaPerIvPoint', 'Vega', 'USD / IV point'], ['thetaPerDay', 'Theta', 'USD / day'],
+                ] as const).map(([key, label, unit]) => <NumericField key={key} label={label} unit={unit} value={scenario.manualGreeks[key]}
+                  change={value => update('manualGreeks', { ...scenario.manualGreeks, [key]: value })} />)}</div>
+              </>}
+            </details>
+          </Step>
+          <Step number={2} title="Set your BTC exit levels" description="Each USD exit range has its own time and volatility assumptions.">
+            <div className="scenario-columns">
+              {([['target', 'Take profit'], ['stop', 'Stop loss']] as const).map(([key, label]) => <section className="scenario-box" key={key}>
+                <h3>{label}</h3>
+                {band(`${key}SpotLow`, `${key}SpotHigh`, `BTC ${key}`, 'USD / BTC')}
+                {field(`${key}ElapsedHours`, `${label} elapsed time`, 'hours')}
+                {field(`${key}IvChangePp`, `${label} IV change`, 'percentage points', { blank: null, hint: 'Blank keeps current IV. A negative change is allowed if resulting IV is nonnegative.' })}
+              </section>)}
+            </div>
+          </Step>
+          <Step number={3} title="Exposure, capital and costs" description="Planned BTC exposure equals contract quantity × BTC per contract.">
+            <div className="fields three">
+              {field('quantity', 'Contract quantity', 'contracts')}{field('exposureBtc', 'BTC multiplier per contract', 'BTC / contract')}
+              {field('lotSize', 'Quantity increment', 'contracts')}{field('accountCapital', 'Available capital', 'INR')}
+              {field('maxRiskPct', 'Risk budget', '% of capital')}{field('premiumStopPct', 'Premium stop assumption', '% below entry')}
+            </div>
+            <details><summary>Optional spread, slippage and fees <ChevronDown /></summary>
+              <p>Enter the estimated reduction to the exit quote for spread and slippage. The same percentage and fixed fee apply once on each side. This fee model is hypothetical and has not been verified against CoinDCX.</p>
+              <div className="fields two">
+                {field('spread', 'Spread deduction at exit', 'INR / BTC', { blank: null })}
+                {field('slippage', 'Slippage deduction at exit', 'INR / BTC', { blank: null })}
+                {field('feePctPerSide', 'Fee per side', '% of transaction premium', { blank: null })}
+                {field('fixedFeePerSide', 'Fixed fee per side', 'INR / contract', { blank: null })}
+              </div>
+            </details>
+          </Step>
+          <Step number={4} title="Results" description="Compare hypothetical scenario outcomes at the entered assumptions.">
+            {result ? <CalculatorResults result={result} scenario={scenario} />
+              : <div className="empty-results">
+                <strong>{calculation.failure || validation.errors.length ? 'Review the calculation inputs.' : 'Complete the scenario to calculate.'}</strong>
+                {calculation.failure && <p role="alert">{calculation.failure}</p>}
+                {!!validation.errors.length && <ul role="alert">{validation.errors.map(e => <li key={e}>{e}</li>)}</ul>}
+                {!!validation.missing.length && <ul>{validation.missing.map(e => <li key={e}>{e}</li>)}</ul>}
+              </div>}
+          </Step>
+        </div>
+
+        <section className="panel" id="saved-plans" tabIndex={-1}>
+          <h2>Saved plans</h2>
+          {library.savedIssue && <p className="warning-panel storage-warning" role="alert">{library.savedIssue}</p>}
+          <div className="save-row">
+            <label className="scenario-name"><span>Scenario name</span><input value={name} onChange={e => {
+              const title = e.target.value;
+              setName(title);
+              draftMetadata.current = { ...draftMetadata.current, name: title };
+              act(() => writeDraft(scenario, undefined, draftMetadata.current));
+            }} placeholder="Optional" /></label>
+            <button className="primary" onClick={save} disabled={!result}>Save scenario</button>
+            <button className="outline" onClick={exportFile} disabled={!result}><Download /> Export</button>
+            <label className="outline upload"><Upload /> Import JSON<input type="file" accept="application/json,.json" onChange={e => {
+              const input = e.currentTarget;
+              void importFile(input.files?.[0]);
+              input.value = '';
+            }} /></label>
+            <button className="outline" onClick={() => void copy()} disabled={!result}>Copy summary</button>
+          </div>
+          {library.saved.length === 0 && <p>No saved plans yet.</p>}
+          {library.saved.length > 0 && <ul className="plan-list">{library.saved.map(item => <li key={libraryKey(item)}>
+            <button className="outline" onClick={() => load(item.scenario, item.name, { id: item.id, createdAt: item.createdAt })}>{item.name}</button>
+            <button className="outline" onClick={() => rename(item)} aria-label={`Rename ${item.name}`}>Rename</button>
+            <button className="outline" aria-label={`Delete ${item.name}`} onClick={() => {
+              if (window.confirm(`Delete "${item.name}" from saved plans?`)) act(() => {
+                deleteSaved(item); setLibrary(readLibrary()); setNotice('Saved plan removed.');
+              });
+            }}>Delete</button>
+          </li>)}</ul>}
+          {library.pending.length > 0 && <details><summary>Recover older plans or drafts</summary>
+            <ul className="plan-list">{library.pending.map(item => <li key={item.origin}>
+              <button className="outline" onClick={() => setRecovering(item)}>Recover {item.name} {item.draft ? '' : `(V${item.version})`}</button>
+            </li>)}</ul>
+          </details>}
+          {recovering && <LegacyRecovery key={recovering.origin} legacy={recovering} recover={recover} cancel={() => setRecovering(null)} />}
+          <button className="outline clear-button" onClick={() => {
+            if (!window.confirm('Clear all saved OptionPilot plans and drafts on this device, including legacy copies? Theme settings will be kept.')) return;
+            act(() => {
+              clearCalculatorData();
+              setLibrary(readLibrary());
+              setScenario(DEFAULT_SCENARIO);
+              setDraftRevision(value => value + 1);
+              draftMetadata.current = {};
+              setName('');
+              setRecovering(null);
+              setNotice('Local calculator data cleared.');
+            });
+          }}>Clear local calculator data</button>
+        </section>
+
+        <section className="panel" id="calculator-help" tabIndex={-1}>
+          <h2>Calculation assumptions</h2>
+          <p>Black–Scholes models European exercise under constant volatility, rates and carry.
+            Entry calibration adds a constant premium offset. Greek estimates are local approximations.
+            Verify contract denomination, exposure, Greek units and fee terms before using exchange quotes.</p>
+        </section>
+        <footer>OptionPilot · Local calculator · No live quotes or order execution</footer>
+      </div>
+    </main>
+  </div>;
+}
+
 export default App;
