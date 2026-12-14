@@ -1,10 +1,12 @@
-# OptionPilot — BTC Options Calculator
+# OptionPilot
 
-OptionPilot is a browser-local calculator for hypothetical BTC option scenarios. The unreleased V2 adds price ranges and fractional sizing while restoring V1 Greeks, risk outputs and saved plans.
+OptionPilot includes a local BTC options calculator and configurable Bitcoin market workspaces. This checkout contains the v3.0.0 Stage A preview candidate for Platform Increment 0, based on released v2.0.0. Market demonstrations use synthetic data. Calculator results use manually entered scenarios.
+
+Open the app and choose **Crypto → Bitcoin** to inspect the workspace. Open **Calculators** or **Options Buying** for the shared calculator. Choose **Settings** to switch between demonstration and empty workspaces or change appearance. In the workspace, drag a card surface or panel heading and resize from the edges or corners in Grid presentation. Use **Layout** for section and presentation settings, and **Templates** to save or reset the arrangement.
 
 ## Run and verify
 
-The repository uses Node.js 20.19+ (or 22.12+) and npm. It has no backend or required environment variables. From the project directory:
+Use Node.js 22.22.2 or later in the Node 22 line and npm for full development tooling compatibility. This increment was also verified on the baseline Node.js 22.19.0 installation. It has no backend or required environment variables. From the project directory:
 
 ```powershell
 npm.cmd ci
@@ -39,3 +41,6 @@ A saved plan or import becomes the active draft when loaded. V1 plans and files 
 - [Verification](docs/VERIFICATION.md)
 - [Deployment workflow](docs/DEPLOYMENT_WORKFLOW.md) and [release process](docs/RELEASE_PROCESS.md)
 - [Changelog](CHANGELOG.md)
+
+- [Platform SRS](docs/PLATFORM_SRS.md), [architecture](docs/PLATFORM_ARCHITECTURE.md), and [Increment 0 specification](docs/increments/increment-00-ui.md)
+- [TradingView notice](public/licenses/tradingview-notice.txt)

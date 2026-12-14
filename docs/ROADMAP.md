@@ -4,7 +4,7 @@
 
 Bitcoin Market Intelligence & Trading Analysis Platform
 
-OP-RM-001  •  Version 1.1  •  04 December 2026  •  Draft for review
+OP-RM-001  •  Version 1.4  •  14 December 2026  •  Dynamic workspace planning for owner review
 
 ### Revision history
 
@@ -12,21 +12,27 @@ OP-RM-001  •  Version 1.1  •  04 December 2026  •  Draft for review
 | --- | --- | --- |
 | 1.0 | 04 Dec 2026 | Initial roadmap: prerequisite recovery, incremental platform development, dependencies and verification gates. |
 | 1.1 | 04 Dec 2026 | Updated current preparation status and release-gate wording; increment sequence unchanged. |
+| 1.2 | 04 Dec 2026 | Records the released calculator baseline and updates the Increment 0 scope and exit gate for asset navigation, bounded layouts and templates. |
+| 1.3 | 05 Dec 2026 | Aligns the existing Increment 0 scope with direct grid interaction and standalone indicator graphs. |
+| 1.4 | 14 Dec 2026 | Records the planned dynamic workspace refinement, preserves deferred capabilities and captures the proposed Increment 1A feasibility study. |
 
 ## 1. Planning principles
 
-Baseline: Platform SRS Iteration 2 (v2.0, 04 Dec 2026; FR-001–108 and NFR-001–023). This roadmap defines sequence, not new product requirements. Detailed implementation specifications and the Analysis Engine Specification (AES) define the work and formulas for each increment.
+Planning reference is Platform SRS Iteration 3 (v3.2, 14 Dec 2026, FR-001–118 and NFR-001–025). Detailed increment specifications and the Analysis Engine Specification (AES) define the work and formulas.
 
 Develop the existing application incrementally. Plan the current increment in depth, the next sufficiently for compatibility, and later work only at milestone level. SRS iterations, roadmap versions, platform increments and software release versions are independent. No calendar deadlines or release versions are assigned here.
 
 ## 2. Development sequence
 
-Current status update (4 December 2026): Calculator V2 recovery and final audit corrections are complete; latest reported verification is 60 passing tests and successful production build. The project owner reports manual browser verification. V2 remains unreleased pending approved merge, automated release and production deployment. Platform Increment 0 remains planned and implementation has not started.
+Calculator V2.0.0 is the released baseline at `bdf8a64`. The platform foundation is in local owner review on `feature/platform-increment-0-ui`. See [current status](PROJECT_STATUS.md) for the verification and release evidence.
 
 | Stage | Outcome | Status at issue |
 | --- | --- | --- |
-| Preparation | Calculator V2 stabilisation, audit and approved release; platform documentation | Audit pending; docs in progress at v1.0 issue |
-| 0 | UI skeleton and calculator integration | Planned; UI decisions agreed |
+| Preparation | Calculator V2 stabilisation, audit and approved release; platform documentation | Complete at the V2.0.0 merge baseline |
+| 0 | UI skeleton and calculator integration | Audit remediation and targeted re-verification complete (**Go**). Owner approved v3.0.0 Stage A. See [project status](PROJECT_STATUS.md) for release gates. |
+| 0 refinement | Dynamic primary workspaces, resize overflow, focus and templates | Implemented and verified locally with regular-only manual vertical-scale persistence |
+| Doc Milestone A | Strategy, risk-based methodology & Increment 0 completion consolidation | Complete locally |
+| Doc Milestone B | Consolidate completed parallel research drafts | Pending (drafts not yet integrated) |
 | 1A | Common data feed network | Planned |
 | 1B | Shared technical indicator engine | Planned |
 | 2 | Futures calculations | Planned |
@@ -40,27 +46,41 @@ Current status update (4 December 2026): Calculator V2 recovery and final audit 
 
 ## 3. Preparation and UI foundation
 
-### Preparation — release baseline and documentation
+### Preparation
 
-Calculator V2 recovery is reported implemented locally on iteration-2, with 50 automated tests, successful build and desktop/mobile emulation. The original patch and recovery changes remain uncommitted; final independent audit is underway. Treat V2 as unreleased until approved.
-
-- Resolve audit blockers; review the complete staged and unstaged diff, including new files; confirm manual acceptance and test evidence. Preserve AGENTS.md, Git history and existing release/rollback workflow.
-- Obtain explicit approval for staging, commit, push, PR, merge, deployment and release as applicable; confirm preview/CI and rollback points.
-- Consolidate the platform SRS, roadmap, development workflow, initial architecture, Increment 0 specification and project status. Keep calculator-specific SRS and recovery documents intact.
-Exit gate: verified calculator baseline and approved current-increment documents. No platform implementation before baseline approval.
+V2 recovery and audit corrections are included in the released main merge. The baseline passed 60 tests and the build. The project owner previously reported manual acceptance of the calculator. Preserve existing Word review versions and release history.
 
 ### Increment 0 — application foundation and UI skeleton
 
-Goal: turn the existing calculator into a navigable, responsive platform while preserving its functionality. SRS focus: FR-051–055, 058–060, 063, 104–108; NFR-007, 013–015, 022–023. These are partial UI implementations, not full product acceptance.
+Retain calculator behavior and data while adding an extensible asset navigation system, the six category pages, reusable Bitcoin workspaces and global utilities. SRS trace includes FR-051–055, FR-058–060, FR-063, FR-098, FR-104–118 and NFR-007, NFR-013–015, NFR-022–025.
 
-- Application shell: shared header, collapsible desktop navigation, mobile drawer, routes, local preferences, light/dark/system theme (system default). BTC initially; extensible asset structure.
-- Overview: Balanced default; Chart focus and Data focus. Compact metric strip, candlestick chart, related assets visible/collapsible on desktop, ETF flows, order flow, news summaries and expandable news, events, levels, scenarios and changes.
-- Chart workspace: timeframe and indicator controls, synchronized panes, zoom/pan and expansion. Default volume, RSI, MACD, OBV and separate spot/futures CVD; selectable DMI (+DI, −DI, ADX) and other planned indicators. Use demonstration series, not new analysis algorithms.
-- Reusable quick detail drawer/bottom sheet; market intelligence and report templates; strategy, research, alerts, health, profile and settings routes. Calculator accessible on its own page and in Options Buying through shared components.
-- Switchable demo/empty modes with explicit status, source/time/unit fields and no misleading zeros. Keep demo data isolated. Defer live APIs, new calculations, database, backend authentication, automatic reports and advanced custom layouts.
-Exit gate: approved Increment 0 specification implemented; responsive and keyboard checks; all intended navigation, chart and preference interactions verified; calculator and saved scenarios preserved; test/build pass and preview reviewed. Deliver UI components, mock presentation adapters and updated architecture/verification notes.
+- Implement the approved dark visual tokens, provisional light palette, System appearance, compact responsive shell and app search.
+- Implement the three bounded Workspace 1 regions and independent Workspace 2. Provide direct drag and resize, occupied-target swaps, keyboard actions, card conversion and dashboard templates.
+- Implement reusable demonstration charts with modes, timeframes, attached panes, standalone indicators, overlays, levels, expansion, optional synchronization and chart templates. Defer financial indicator algorithms to 1B.
+- Include detail inspection, page-specific catalogues and report and strategy scaffolds. Defer account backend services, live feeds, trade execution, real alerts and detailed analytical content.
 
+The [planned refinement](increments/increment-00-ui.md) extends the local baseline with responsive dynamic geometry and two independent primary workspaces. Preserve Workspace 2 and calculator compatibility. Implement only after owner review and subsequent authorization, in WP-A geometry, WP-B state and persistence, WP-C composition and interaction, and WP-D focus, graph boundary and system checks.
 
+Defer broader UI and UX refinement, advanced mobile configuration, touch-based drag and resize, cross-device synchronization, in-section individual graph maximization, specialized graph formats and compact chart formats, and additional user-created workspaces. Retain these items in the [change register](REQUIREMENTS_CHANGE_REGISTER.md).
+
+Exit gate: owner review of the implementation report and responsive behaviour, CI and preview after approval, then explicit approval for release actions. Later iterations retain the common-feed and indicator-engine milestones.
+
+### Multi-market strategy and Documentation Milestone B
+
+OptionPilot targets comprehensive multi-market financial intelligence across cryptocurrency, Indian equities, and US equities, delivered incrementally. Bitcoin and the existing Bitcoin analysis framework remain the immediate priority; Ethereum and Solana are included in the proposed instrument universe while building reusable, market-independent infrastructure (`CR-016`). Comprehensive multi-market functionality is not required before delivering useful Bitcoin intelligence.
+
+**Completed parallel research drafts awaiting consolidation in Documentation Milestone B** (not yet integrated into canonical repository documents):
+- Financial Metric Dictionary
+- API feasibility
+- Build-versus-buy analysis
+- Visualization feasibility
+- Founder development and funding readiness
+
+**Remaining Increment 1A research**:
+- Database and storage feasibility
+- Commercial data rights and costs
+- Common Data Feed architecture
+- Formal Increment 1A specification
 
 ## 4. Shared data and calculation foundations
 
@@ -72,6 +92,9 @@ Depends on Increment 0 presentation interfaces. SRS focus: FR-010–017, 021, 10
 - Build provider-independent mock/manual adapters, validation, normalization, deduplication, freshness status and time alignment. Expose compatible query/distribution interfaces to UI and analytical consumers; distinguish demo from real observations.
 - Declare required/optional inputs and missing-data behavior; do not couple calculations to visible charts. Keep schema compatible with future persistence and asynchronous ingestion.
 - Perform early API feasibility research: endpoint coverage, units, data history, costs, licensing, refresh limits and fallbacks. No production API integration or database yet.
+
+CR-011 proposes formalizing the early work as an API and visualization feasibility study. Compare provider schemas, historical coverage and update frequency, REST and WebSocket, cost, licensing, quotas, available versus derived metrics, normalization, visualization types and renderer libraries. Record gaps and recommendations for owner review. The amendment remains proposed and production provider integration stays in Increment 5.
+
 Exit gate: common feed specification and data dictionary approved; deterministic fixtures flow through shared interfaces to UI; tests cover units, timing, missing/invalid data and isolation. Provider assumptions and gaps documented.
 
 ### Increment 1B — common technical indicator engine

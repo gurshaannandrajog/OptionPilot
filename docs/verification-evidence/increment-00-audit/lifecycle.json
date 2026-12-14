@@ -1,0 +1,280 @@
+{
+  "device": {
+    "cpu": "Intel(R) Core(TM) i5-10210U CPU @ 1.60GHz",
+    "logicalProcessors": 8,
+    "ramGiB": 8,
+    "osRelease": "10.0.26200",
+    "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+    "viewport": "1440 × 850",
+    "scale": 1,
+    "zoom": "100%",
+    "sidebarWidthCssPx": 220,
+    "build": "npm run build and Vite local preview",
+    "profile": "headless Edge, GPU disabled, unthrottled",
+    "refreshRate": "Headless frame scheduling. Physical display refresh was not measured."
+  },
+  "results": [],
+  "lifecycle": {
+    "focusCycles": 10,
+    "modalCycles": 10,
+    "presentationCycles": 10,
+    "routeCycles": 10,
+    "mounted": {
+      "charts": 48,
+      "subscriptions": 96
+    },
+    "restored": {
+      "charts": 48,
+      "subscriptions": 96
+    },
+    "densePresentations": [
+      {
+        "list": {
+          "charts": 108,
+          "subscriptions": 216
+        },
+        "strip": {
+          "charts": 108,
+          "subscriptions": 216
+        },
+        "grid": {
+          "charts": 48,
+          "subscriptions": 96
+        }
+      },
+      {
+        "list": {
+          "charts": 108,
+          "subscriptions": 216
+        },
+        "strip": {
+          "charts": 108,
+          "subscriptions": 216
+        },
+        "grid": {
+          "charts": 48,
+          "subscriptions": 96
+        }
+      },
+      {
+        "list": {
+          "charts": 108,
+          "subscriptions": 216
+        },
+        "strip": {
+          "charts": 108,
+          "subscriptions": 216
+        },
+        "grid": {
+          "charts": 48,
+          "subscriptions": 96
+        }
+      },
+      {
+        "list": {
+          "charts": 108,
+          "subscriptions": 216
+        },
+        "strip": {
+          "charts": 108,
+          "subscriptions": 216
+        },
+        "grid": {
+          "charts": 48,
+          "subscriptions": 96
+        }
+      },
+      {
+        "list": {
+          "charts": 108,
+          "subscriptions": 216
+        },
+        "strip": {
+          "charts": 108,
+          "subscriptions": 216
+        },
+        "grid": {
+          "charts": 48,
+          "subscriptions": 96
+        }
+      },
+      {
+        "list": {
+          "charts": 108,
+          "subscriptions": 216
+        },
+        "strip": {
+          "charts": 108,
+          "subscriptions": 216
+        },
+        "grid": {
+          "charts": 48,
+          "subscriptions": 96
+        }
+      },
+      {
+        "list": {
+          "charts": 108,
+          "subscriptions": 216
+        },
+        "strip": {
+          "charts": 108,
+          "subscriptions": 216
+        },
+        "grid": {
+          "charts": 48,
+          "subscriptions": 96
+        }
+      },
+      {
+        "list": {
+          "charts": 108,
+          "subscriptions": 216
+        },
+        "strip": {
+          "charts": 108,
+          "subscriptions": 216
+        },
+        "grid": {
+          "charts": 48,
+          "subscriptions": 96
+        }
+      },
+      {
+        "list": {
+          "charts": 108,
+          "subscriptions": 216
+        },
+        "strip": {
+          "charts": 108,
+          "subscriptions": 216
+        },
+        "grid": {
+          "charts": 48,
+          "subscriptions": 96
+        }
+      },
+      {
+        "list": {
+          "charts": 108,
+          "subscriptions": 216
+        },
+        "strip": {
+          "charts": 108,
+          "subscriptions": 216
+        },
+        "grid": {
+          "charts": 48,
+          "subscriptions": 96
+        }
+      }
+    ],
+    "routes": [
+      {
+        "unmounted": {
+          "charts": 0,
+          "subscriptions": 0
+        },
+        "remounted": {
+          "charts": 48,
+          "subscriptions": 96
+        }
+      },
+      {
+        "unmounted": {
+          "charts": 0,
+          "subscriptions": 0
+        },
+        "remounted": {
+          "charts": 48,
+          "subscriptions": 96
+        }
+      },
+      {
+        "unmounted": {
+          "charts": 0,
+          "subscriptions": 0
+        },
+        "remounted": {
+          "charts": 48,
+          "subscriptions": 96
+        }
+      },
+      {
+        "unmounted": {
+          "charts": 0,
+          "subscriptions": 0
+        },
+        "remounted": {
+          "charts": 48,
+          "subscriptions": 96
+        }
+      },
+      {
+        "unmounted": {
+          "charts": 0,
+          "subscriptions": 0
+        },
+        "remounted": {
+          "charts": 48,
+          "subscriptions": 96
+        }
+      },
+      {
+        "unmounted": {
+          "charts": 0,
+          "subscriptions": 0
+        },
+        "remounted": {
+          "charts": 48,
+          "subscriptions": 96
+        }
+      },
+      {
+        "unmounted": {
+          "charts": 0,
+          "subscriptions": 0
+        },
+        "remounted": {
+          "charts": 48,
+          "subscriptions": 96
+        }
+      },
+      {
+        "unmounted": {
+          "charts": 0,
+          "subscriptions": 0
+        },
+        "remounted": {
+          "charts": 48,
+          "subscriptions": 96
+        }
+      },
+      {
+        "unmounted": {
+          "charts": 0,
+          "subscriptions": 0
+        },
+        "remounted": {
+          "charts": 48,
+          "subscriptions": 96
+        }
+      },
+      {
+        "unmounted": {
+          "charts": 0,
+          "subscriptions": 0
+        },
+        "remounted": {
+          "charts": 48,
+          "subscriptions": 96
+        }
+      }
+    ],
+    "unmounted": {
+      "charts": 0,
+      "subscriptions": 0
+    }
+  },
+  "methodology": "54 pressed CDP moves per primary and two primary workspaces per repetition, followed by deliberate Escape. The outer Grid preview does not resize chart canvases. Geometry times changed snapped candidates. Input-to-paint adds input-to-commit User Timing to the first same-thread Paint ending after commit and starting before the next preview commit. Two animation frames provide a secondary scheduling measure. Percentiles use nearest rank."
+}

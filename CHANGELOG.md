@@ -1,6 +1,13 @@
 # Changelog
 
-## 2.0.0 — Unreleased
+## 3.0.0 — Platform Increment 0 (Stage A preview)
+
+- Added market category navigation, Bitcoin workspaces, configurable grids, and independent chart and dashboard templates.
+- Added demo and empty presentation modes and retained shared calculator access.
+- Added workspace layout saving and restoration, chart configuration, and responsive Grid, Strip and List presentations.
+- Recorded the owner’s acceptance of the five Increment 0 release limitations and verification conditions. Production release requires separate Stage B approval. See the [verification report](docs/VERIFICATION.md#remaining-limitations-accepted-by-the-owner).
+
+## 2.0.0 — Released calculator baseline
 
 - Retained V2 entry, premium and exit ranges, fractional exposure and the guided layout.
 - Restored USD BTC levels and expected-move bands, with explicit manual FX for INR premiums and cash flows.

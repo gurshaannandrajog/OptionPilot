@@ -1,6 +1,6 @@
 # OptionPilot calculator requirements
 
-Scope: local BTC options calculator, software version 2.0.0 (unreleased). Approved increment: [OP-CAL-V2-REC](increments/calculator-v2-recovery.md). This document covers the calculator.
+Scope: local BTC options calculator, released software version 2.0.0. Approved increment: [OP-CAL-V2-REC](increments/calculator-v2-recovery.md). This document covers the calculator.
 
 | Area | Required behaviour |
 |---|---|

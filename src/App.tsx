@@ -15,17 +15,13 @@ import type { LegacyScenario, MigrationChoices } from './storage/migration';
 import { CalculatorResults, formatRange } from './components/CalculatorResults';
 import { LegacyRecovery } from './components/LegacyRecovery';
 import { number } from './utils/format';
+import { readTheme } from './platform/preferences';
+import type { Theme } from './platform/preferences';
 
-type Theme = 'light' | 'dark' | 'system';
 type NumericKey = { [K in keyof Scenario]: Scenario[K] extends number | null ? K : never }[keyof Scenario];
 
 function safe<T>(read: () => T, fallback: T): T {
   try { return read(); } catch { return fallback; }
-}
-
-function readTheme(): Theme {
-  const value = safe(() => localStorage.getItem('optionpilot.theme'), null);
-  return value === 'light' || value === 'dark' ? value : 'system';
 }
 
 function NumericField({ label, unit, value, change, hint, blank }: {
@@ -57,7 +53,7 @@ function Step({ number: step, title, children, description }: {
   </section>;
 }
 
-function App() {
+function App({ embeddedTheme }: { embeddedTheme?: Theme }) {
   const [initialDraft] = useState(() => safe(readDraftRecord, null));
   const [scenario, setScenario] = useState(initialDraft?.scenario ?? DEFAULT_SCENARIO);
   const draftMetadata = useRef<ScenarioMetadata>(initialDraft?.metadata ?? {});
@@ -241,7 +237,9 @@ function App() {
     catch { setNotice('Clipboard access is unavailable. Export the scenario to keep a copy.'); }
   }
 
-  return <div className={`shell ${desktopCollapsed ? 'sidebar-collapsed' : ''}`} data-theme={theme}>
+  const Content = embeddedTheme ? 'section' : 'main';
+  return <div className={`shell ${embeddedTheme ? 'calculator-embedded' : desktopCollapsed ? 'sidebar-collapsed' : ''}`} data-theme={embeddedTheme ?? theme}>
+    {!embeddedTheme && <>
     <aside id="calculator-navigation" className={`sidebar ${mobileOpen ? 'open' : ''}`}>
       <div className="side-brand"><b aria-hidden="true">OP</b><span>OptionPilot<small>BTC OPTIONS</small></span>
         <button ref={sidebarClose} className="side-close" onClick={() => closeMobile()} aria-label="Close navigation"><X /></button>
@@ -256,16 +254,21 @@ function App() {
       <div className="side-foot">Local calculator</div>
     </aside>
     <div className="backdrop" aria-hidden="true" onClick={() => closeMobile()} />
-    <main className="content" id="calculator-top" tabIndex={-1}>
-      <header className="header">
+    </>}
+    <Content className="content" id="calculator-top" tabIndex={-1}>
+      {!embeddedTheme && <header className="header">
         <button ref={mobileButton} className="menu" aria-label={mobileOpen ? 'Close navigation' : 'Open navigation'}
           aria-expanded={mobileOpen} aria-controls="calculator-navigation" onClick={() => mobileOpen ? closeMobile() : setMobileOpen(true)}><Menu /></button>
         <button className="desktop-menu" aria-label={desktopCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           aria-expanded={!desktopCollapsed} aria-controls="calculator-navigation" onClick={() => setDesktopCollapsed(value => !value)}><Menu /></button>
         <div className="crumb">Calculator <span>/</span> Scenario</div><span className="local">Local only</span>
-      </header>
+      </header>}
       <div className="page">
         <div className="title-row"><div><h1>Plan an option scenario</h1><p>Model a BTC option with USD price ranges and INR premiums and P&L.</p></div></div>
+        {embeddedTheme && <nav className="op-calculator-links" aria-label="Calculator sections">
+          <a href="#saved-plans" onClick={event => { event.preventDefault(); document.getElementById('saved-plans')?.focus(); }}>Saved plans</a>
+          <a href="#calculator-help" onClick={event => { event.preventDefault(); document.getElementById('calculator-help')?.focus(); }}>Calculation assumptions</a>
+        </nav>}
         <section id="calculator-settings" className="settings panel" hidden={!settings}>
           <div className="section-title"><h2>Settings</h2><button className="close" onClick={() => setSettings(false)} aria-label="Close settings"><X /></button></div>
           <div className="setting-row"><b>Theme</b><div className="theme-options" role="group" aria-label="Theme">
@@ -422,7 +425,7 @@ function App() {
         </section>
         <footer>OptionPilot · Local calculator · No live quotes or order execution</footer>
       </div>
-    </main>
+    </Content>
   </div>;
 }
 

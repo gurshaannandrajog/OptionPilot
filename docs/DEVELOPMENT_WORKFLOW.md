@@ -4,7 +4,7 @@
 
 Bitcoin Market Intelligence & Trading Analysis Platform
 
-OP-WF-001  •  Version 1.1  •  04 December 2026  •  Draft for review
+OP-WF-001  •  Version 1.2  •  11 December 2026  •  Draft for review
 
 ### Revision history
 
@@ -12,6 +12,7 @@ OP-WF-001  •  Version 1.1  •  04 December 2026  •  Draft for review
 | --- | --- | --- |
 | 1.0 | 04 Dec 2026 | Initial documentation-driven workflow, responsibilities, document versioning, verification and release controls. |
 | 1.1 | 04 Dec 2026 | Synchronized renamed calculator document paths and automatic versioned-release guidance. |
+| 1.2 | 11 Dec 2026 | Added change capture and approval, Brownfield design, traceability, selective TDD, independent verification and engineering learning. |
 
 ## 1. Purpose and responsibilities
 
@@ -22,24 +23,39 @@ Develop OptionPilot in its existing repository through approved, incremental cha
 | Project owner | Decide requirements, approve specifications, review usability and authorise changes and releases. |
 | ChatGPT | Research, discuss product requirements, design algorithms and architecture, draft documents and review implementation evidence. |
 | Codex in VS Code | Inspect the local repository, implement approved changes, test, maintain documentation and report deviations. |
-| Git / GitHub | Track incremental changes, review pull requests, retain versions and releases; remote source of truth for committed work. |
+| Git / GitHub | Track changes, review pull requests and retain committed revisions and releases. Inspect the working tree for local revisions before using remote copies. |
 | Cloudflare Pages | Preview and production deployment using the established configuration. |
 
 ## 2. Increment lifecycle
 
-1. Discuss requirements and agree scope; plan the current increment in depth, the next for compatibility, and later increments briefly.
-2. Specify design, interfaces, calculations, constraints, test cases and acceptance criteria appropriate to the current work.
-3. Owner approves the specification; provide its Markdown source and a focused Codex prompt.
-4. Codex reads project rules, verifies the baseline and implements on a feature or iteration branch.
-5. Run tests, build and applicable browser checks; report actual results, changed files, defects and limitations.
-6. Review requirements coverage, code and user experience; resolve blockers and record deferred work.
-7. Obtain explicit release approvals, update records, verify deployment and establish the next stable baseline.
+1. **Elicit and capture.** Ask what outcome the owner needs and why. Record change requests, preserving the original intent and scope. Plan the current increment in depth, the next for compatibility and later increments briefly.
+2. **Analyse requirements.** Check feasibility, dependencies, baseline conflicts, constraints and ambiguities. Record consequential questions and obtain the owner's decisions.
+3. **Specify and approve.** Give requirements stable IDs, define measurable acceptance criteria and state exclusions. Record the owner's approval and the exact Markdown revision before implementing the affected change. Reconfirm approval if design or feasibility changes the agreed behavior.
+4. **Design at two levels.** Describe component responsibilities, boundaries, data flow and major interactions in the architecture. Specify detailed interfaces, algorithms, state transitions, failure handling and storage formats in the increment specification or a justified design document.
+5. **Assess Brownfield impact and record decisions.** Inspect the current branch, callers, persisted formats, saved templates and supported input paths. Identify legacy and regression risks, migration and rollback needs, and alternatives. Record significant architectural decisions and their approval status in ADRs.
+6. **Plan tests and traceability.** Map approved requirements to acceptance criteria, design or code areas, cases and expected results before coding. Include applicable boundaries, failures, compatibility and regression checks. Pass the approved Markdown and a focused implementation prompt to Codex.
+7. **Implement selectively test-first.** Work incrementally on a feature or iteration branch. Use Red–Green–Refactor where suited and record the evidence or a meaningful exception.
+8. **Verify and audit.** Run tests, build and applicable browser checks. Review coverage against the approved specification in a distinct pass using observed evidence. Record gaps, failures and limitations.
+9. **Validate with the owner.** Review representative user workflows, the diff and outcomes. Record acceptance, requested changes or deferrals. Resolve release blockers.
+10. **Review learning and release readiness.** Record lessons and update register, traceability, verification and project status. Obtain explicit release approvals, verify deployment after an approved release and record the next stable baseline.
+
+### 2.1 Requirements clarification and approval
+
+Use the change register for captured stakeholder requirements and engineering proposals. Only a measurable specification with recorded owner approval establishes the implementation baseline. Record the approved revision, decision date and affected requirement IDs. Preserve previous approved versions and keep suggestions in the register until approved.
+
+For each consequential ambiguity, record the question, viable alternatives, trade-offs, recommendation and rationale, and expected effects on requirements, architecture or tests. Batch related questions where practical. Record the owner's chosen answer and date, linking to the change request and the revised specification or ADR. Defer affected coding while material decisions are open. Use judgment for minor, reversible details and report any material assumption.
+
+### 2.2 Development context and test-driven development
+
+Greenfield development starts with a new system. Brownfield development extends an existing system with established behavior, data, interfaces and deployment constraints. OptionPilot is Brownfield. Test-driven development (TDD) is a development and testing practice applicable in either context. Specification-driven development uses approved behavior and acceptance criteria to guide design, implementation and review.
+
+Use TDD where it gives useful feedback, especially for deterministic geometry, financial logic, state transitions, storage migration and business rules. In Red, run a focused test and record the expected failure where practical. In Green, implement the smallest correct change and run the test. In Refactor, improve structure as needed and rerun relevant regressions. Evidence should identify the check and observed result at each applicable step. For documentation-only changes or behavior better evaluated through another method, record the exception and the checks actually used. Artificial failing tests add no evidence.
 
 ---
 
 ## 3. Documentation and version control
 
-The latest approved Markdown specification is authoritative for development. Word documents are formatted review copies of the same issued content. Drafts are not implementation approval; do not silently replace an approved baseline with a draft. Git preserves committed Markdown history; retain each formally issued Word revision separately.
+Maintain Markdown documentation as the persistent project knowledge base. Document high-impact architecture and financial definitions before dependent implementation, batch related strategic and methodological changes at appropriate milestones, and record implementation changes, defects and verification evidence when completed. Distinguish proposed, approved, experimental, implemented, verified and deferred decisions. Avoid duplicate documents and unnecessary revisions. The latest approved Markdown specification is authoritative for development. Word documents are formatted review copies of the same issued content. Drafts are not implementation approval; do not silently replace an approved baseline with a draft. Git preserves committed Markdown history; retain each formally issued Word revision separately.
 
 | Active repository path | Purpose |
 | --- | --- |
@@ -50,38 +66,79 @@ The latest approved Markdown specification is authoritative for development. Wor
 | docs/ROADMAP.md | Current incremental development plan. |
 | docs/DEVELOPMENT_WORKFLOW.md | This workflow. |
 | docs/OPTIONCALC_ARCHITECTURE.md | Existing calculator architecture. |
+| docs/PLATFORM_ARCHITECTURE.md | Platform high-level design and boundaries. |
 | docs/increments/ | Approved implementation specification per increment; retain calculator V2 recovery specification. |
 | docs/analysis-engine/ | Versioned mathematical and analytical specifications, as required. |
+| docs/decisions/ | Architecture Decision Records (ADRs) when a significant decision warrants one. |
+| docs/REQUIREMENTS_CHANGE_REGISTER.md | Living intake, analysis and approval record for proposed changes. |
+| docs/ENGINEERING_JOURNAL.md | Learning entries for substantial milestones. |
 | docs/VERIFICATION.md | Test evidence and known limitations. |
 | docs/RELEASE_PROCESS.md / docs/DEPLOYMENT_WORKFLOW.md | Existing release, rollback and hosting procedures. |
 
 ### 3.1 Issued versions and review copies
 
-- Keep a stable Markdown filename for each document or increment; update it only with approved revisions. Include a document ID, version or iteration, revision date, status and short change summary for formal specifications.
+- Keep a stable Markdown filename for each document or increment. Update the approved baseline only after approval and label drafts clearly. Include a document ID, version or iteration, revision date, status and short change summary for formal specifications.
 - Store issued Word copies in docs/review-copies/ grouped by document type (srs/, roadmap/, workflow/, architecture/, increments/ and analysis-engine/ as needed). Example: srs/OptionPilot_SRS_Iteration_1.docx and srs/OptionPilot_SRS_Iteration_2.docx. Never overwrite a previously issued historical copy.
 - Match Word and Markdown content, version and date at issue. Preserve old requirement IDs; record additions, revisions or retirements. Use Git to recover previous Markdown revisions; do not maintain competing active specifications.
 - Keep software releases, SRS iterations, document versions and development increments independent. Do not assign a software release number just because a document changes.
-- Living files (PROJECT_STATUS.md, CHANGELOG.md, AGENTS.md and routine verification notes) use Git history; Word snapshots are optional. Archive superseded document families only when necessary. Do not delete existing calculator documents when adding platform documents.
+- Living files (PROJECT_STATUS.md, CHANGELOG.md, AGENTS.md, the change register, journal and routine verification notes) use Git history. Word snapshots are optional. Archive superseded document families only when necessary. Do not delete existing calculator documents when adding platform documents.
+
+### 3.2 Design and verification artifacts
+
+- Place low-level design, test plans and measurable acceptance criteria in the increment specification unless complexity warrants dedicated files. Scale detail to impact and reuse existing artifacts. Create folders when there is content to put in them.
+- Maintain a Requirements Traceability Matrix (RTM) in the specification or a dedicated file when needed. Link the change ID, approved requirement ID and revision, acceptance criterion, design or code area, planned check, actual evidence and coverage status. Review each link from requirement to test and from test back to requirement.
+- For a significant architectural decision, write an ADR with a stable ID, status, date, context, alternatives, decision or recommendation, rationale, trade-offs, consequences and linked requirement or change IDs. Record approval and link superseding decisions when the design evolves.
+- Record actual verification in `VERIFICATION.md` or a linked increment report. Include baseline, environment, check or scenario, expected and observed results, coverage gaps and evidence references. Keep owner validation and release approvals traceable to the reviewed revision.
 
 ---
 
-## 4. Working with Codex
+## 4. Multi-model AI optimization and context management
 
-### 4.1 Standard operating settings
+### 4.1 Resource-aware model allocation
 
-Use GPT-6.2 Medium in ChatGPT for normal planning; the owner manages its thinking effort. Use GPT-6.2 Sol Medium in Codex by default, working locally in VS Code with normal approval controls. Raise Codex reasoning effort when the task explicitly warrants it (for example, critical financial logic, complex migration, architecture or independent audit); return to Medium afterwards. These are project preferences, subject to available models and Plus usage limits, not service guarantees.
+OptionPilot uses a multi-model development workflow across available tools (currently ChatGPT Plus, Codex, and Gemini through Antigravity), subject to actual usage limits and model availability. Do not assume access to paid Claude models or interchangeable usage allowances.
 
-### 4.2 Implementation handoff
+- Match agent, model, and reasoning effort to task complexity, demonstrated capability, risk, and available quota.
+- Prefer the lowest reasoning effort sufficient for reliable completion; reserve stronger reasoning for high-impact architecture, complex defects, financial validation, and high-risk reviews.
+- Use different agents to expand development capacity rather than duplicating work. Avoid simultaneous modifications to the same working tree; use isolated Git worktrees or branches when genuine parallel implementation is justified.
 
-Keep discussions here and approved specifications in the repository. Transfer the Markdown document and a focused prompt to Codex rather than regenerating or replacing the entire codebase. Codex does not automatically inherit this chat's decisions. ChatGPT can inspect accessible GitHub commits but cannot see uncommitted local edits unless supplied by the owner.
+Every externally prepared agent task should specify:
+- **Agent** and **Model**
+- **Processing/reasoning effort**
+- **Scope** (and explicit exclusions)
+- **Required verification**
+- **Stopping criteria**
 
-Each implementation prompt identifies the objective, approved document paths and versions, baseline/branch, scope exclusions, permitted operations, verification requirements and required report. Read AGENTS.md, README.md, docs/OPTIONCALC_SRS.md, docs/OPTIONCALC_ARCHITECTURE.md and docs/RELEASE_PROCESS.md before substantial work, together with relevant platform documents. Report conflicts between approved requirements and existing code before introducing material deviations; continue independent safe work where possible.
+### 4.2 Token-efficient prompting and canonical context
 
-### 4.3 Local development controls
+Repository Markdown is the canonical shared project context. Keep prompts concise by referencing applicable requirement IDs, files, and acceptance criteria rather than repeatedly embedding instructions already in `AGENTS.md`, this workflow, or increment specifications. Agents should:
 
-- Inspect Git status, current branch and relevant diffs before editing. Use a feature or iteration branch, never main. Preserve staged, unstaged and untracked unrelated work. Do not reset, clean, overwrite or reapply patches blindly.
+- Read only relevant documentation sections and inspect affected modules/dependencies rather than re-exploring the entire repository.
+- Limit unnecessary terminal output and lengthy completion reports.
+- Reuse existing research and verification evidence where valid, maintain concise handoff notes, and stop once acceptance criteria are satisfied—without sacrificing correctness or essential requirements.
+
+### 4.3 Risk-based development and financial learning
+
+Replace blanket prerequisites to master all financial concepts before coding with a risk-based assessment across **domain uncertainty**, **cost of correction**, **downstream dependencies**, **reversibility**, and **financial or operational consequences**:
+
+- **High-cost / hard-to-reverse decisions**: require proportionate research, prototyping, and validation before dependent implementation.
+- **Low-cost / isolated / reversible features**: may be implemented while learning alongside development and refined later, prioritizing familiar Bitcoin concepts and easily understood features.
+- Maintain modular calculation engines, provider adapters, renderer abstraction, versioned contracts, regression tests, and reproducible data lineage to keep correction costs low.
+
+Classify financial and analytical feature maturity explicitly:
+1. **Experimental** (must never be presented as validated analytical intelligence)
+2. **Technically verified**
+3. **Financially validated**
+4. **Analytically validated**
+5. **Production-ready**
+
+### 4.4 Implementation handoff and local controls
+
+Keep discussions in chat and approved specifications in the repository. Each implementation handoff identifies the objective, approved document paths and versions, baseline/branch, scope exclusions, permitted operations, verification requirements, and stopping criteria.
+
+- Inspect Git status, current branch and relevant diffs before editing. Use a feature or iteration branch, never `main`. Preserve staged, unstaged and untracked unrelated work. Do not reset, clean, overwrite or reapply patches blindly.
 - Modify existing files incrementally; maintain modular math, validation, risk, storage, data feed and UI responsibilities. Preserve user data and existing functionality. Do not introduce unapproved financial assumptions, fabricate market data or expose secrets.
-- Run npm test and npm run build; use npm.cmd test and npm.cmd run build on Windows if PowerShell blocks npm.ps1. Add meaningful regression tests for calculation/risk changes and verify relevant UI interactions. Do not mark unexecuted checks as passed.
+- Run `npm test` and `npm run build` (`npm.cmd` on Windows if PowerShell blocks `npm.ps1`) when code or build-affecting files change. Add meaningful regression tests for calculation/risk changes and verify relevant UI interactions. Do not mark unexecuted checks as passed.
 - Do not stage new changes unless authorised for the task. Do not commit, push, merge, deploy, publish releases or alter tags without explicit approval. Use the configured author identity and never falsify platform-generated attribution.
 
 ## 5. Implementation report and review
@@ -89,7 +146,7 @@ Each implementation prompt identifies the objective, approved document paths and
 | Report section | Required evidence |
 | --- | --- |
 | Baseline and scope | Initial/final branch, commit, staged/unstaged/untracked changes, approved scope. |
-| Requirements | Implemented IDs, partial or omitted work, deviations and rationale. |
+| Requirements | Approved IDs and revision, implemented or unimplemented behavior, verified or partially verified coverage, deferrals, deviations and rationale. |
 | Implementation | Added/modified/deleted files, architecture, units, assumptions, migration and limitations. |
 | Verification | Actual test counts, build and browser results; failed or unexecuted checks. |
 | Next actions | Blockers, deferred improvements, release proposal and rollback points. |
@@ -98,14 +155,22 @@ Each implementation prompt identifies the objective, approved document paths and
 
 ## 6. Verification and release gates
 
-Treat implementation completion, verification and release approval as distinct states. Passing tests alone is not proof of financial correctness. Review critical formulas and units against independent expected results, boundary cases, range limitations and data compatibility. For high-risk changes, conduct an independent read-only audit and practical user acceptance checks. Record verified defects separately from risks and deferred enhancements.
+Verification checks whether the implementation meets the approved specification. Validation checks whether the resulting behavior meets the owner's needs in representative use. Apply risk-based proportional verification:
+
+- **Routine low-risk changes**: implementation-agent checks and relevant tests.
+- **Medium-risk changes**: appropriate regression and reference checks.
+- **High-risk changes**: targeted independent review where justified.
+- **Critical changes**: extensive independent verification when necessary.
+
+Reuse reliable test and benchmark evidence. Do not repeat complete audits merely because another model implemented a correction; re-verify important corrections selectively and investigate low-risk findings only when evidence is insufficient. Automated regression testing remains necessary according to integration risk. Document stopping criteria and avoid indefinite review-remediation cycles. Record confirmed defects, remaining risks, deferred enhancements and any unexecuted audit or acceptance check.
 
 | Gate | Completion criteria |
 | --- | --- |
-| Scope | Approved increment specification and verified development baseline. |
+| Scope | Approved increment specification, resolved material questions and verified development baseline. |
+| Design and test plan | Proportionate design and Brownfield impact analysis, ADRs where warranted, and traceability to planned checks. |
 | Implementation | Approved changes complete; unrelated behavior and data preserved. |
 | Verification | Relevant regression tests and production build pass; applicable UI checks performed; limitations disclosed. |
-| Review | Owner reviews behavior, full diff and report; release blockers resolved. |
+| Validation and review | Owner reviews representative behavior, full diff and report and records acceptance. Release blockers are resolved. |
 | Release | Explicit approval for applicable Git/release actions; CI, preview and rollback points checked. |
 | Post-release | Verify deployed version, release record and critical functionality; update project status. |
 
@@ -121,4 +186,4 @@ Identify the previous successful production deployment and stable Git release be
 
 ## 7. Current application of the workflow
 
-At issue, Calculator V2 (2.0.0, unreleased) is reported implemented on iteration-2, with final audit corrections complete, 60 automated tests and successful build. The project owner reports manual browser acceptance; Codex did not independently execute it. Release review and production verification remain pending. Retain the current contract input interface; defer simplification to Increment 0. Update PROJECT_STATUS.md after verified milestones rather than treating this dated snapshot as live status.
+Calculator V2.0.0 is the released baseline. Platform Increment 0, its interaction refinement, and the AUD-001–008 audit remediation are implemented on `feature/platform-increment-0-ui`. The owner approved v3.0.0 Stage A through hosted preview verification. See [project status](PROJECT_STATUS.md) and [verification](VERIFICATION.md) for the current review state and recorded evidence. The [change register](REQUIREMENTS_CHANGE_REGISTER.md) holds strategic/methodological intakes (`CR-016–026`) and pending research topics awaiting Milestone B consolidation.
