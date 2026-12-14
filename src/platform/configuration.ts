@@ -17,6 +17,10 @@ const choice = (values: readonly string[], candidate: unknown) => typeof candida
 const unique = <T>(values: T[]) => new Set(values).size === values.length;
 const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 const period = (value: unknown) => finite(value) && Number.isInteger(value) && value >= 1 && value <= 500;
+const optionalNumbers = (entry: Record<string, unknown>, names: readonly string[]) =>
+  names.every(name => entry[name] === undefined || finite(entry[name]));
+const indicatorParameters = (entry: Record<string, unknown>) =>
+  period(entry.period) && optionalNumbers(entry, ['slow', 'signal', 'stochastic', 'k', 'd']);
 
 function validRect(value: unknown): value is Rect {
   return record(value) && bounded(value as unknown as Rect);
@@ -25,15 +29,16 @@ function validRect(value: unknown): value is Rect {
 export function validChart(value: unknown): value is ChartConfig {
   if (!record(value) || !choice(chartTypes, value.type) || !choice(timeframes, value.timeframe)
     || !choice(scales, value.scale) || typeof value.grid !== 'boolean' || typeof value.crosshair !== 'boolean') return false;
-  if (value.study !== undefined && (!record(value.study) || !period(value.study.period) || !choice(colors, value.study.color))) return false;
+  if (value.study !== undefined && (!record(value.study) || !indicatorParameters(value.study) || !choice(colors, value.study.color))) return false;
   const { indicators, overlays, levels } = value;
   return Array.isArray(indicators) && indicators.length <= indicatorIds.length
     && indicators.every(item => record(item) && choice(indicatorIds, item.id) && choice(colors, item.color)
-      && typeof item.visible === 'boolean' && period(item.period)
+      && typeof item.visible === 'boolean' && indicatorParameters(item)
       && choice(['compact', 'normal', 'large'], item.height))
     && unique(indicators.map(item => item.id))
     && Array.isArray(overlays) && overlays.length <= overlayIds.length
-    && overlays.every(item => record(item) && choice(overlayIds, item.id) && choice(colors, item.color) && typeof item.visible === 'boolean')
+    && overlays.every(item => record(item) && choice(overlayIds, item.id) && choice(colors, item.color) && typeof item.visible === 'boolean'
+      && optionalNumbers(item, ['period', 'multiplier']))
     && unique(overlays.map(item => item.id))
     && Array.isArray(levels) && levels.length <= 20
     && levels.every(level => record(level) && finite(level.price) && typeof level.label === 'string' && level.label.length <= 60);

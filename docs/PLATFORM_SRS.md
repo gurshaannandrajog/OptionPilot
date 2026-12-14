@@ -16,6 +16,7 @@ SRS Iteration 3  •  Version 3.3  •  14 December 2026  •  Final desktop acc
 | 3 | 3.1 | 05 Dec 2026 | Refines direct grid manipulation, viewport sizing, standalone indicator graphs and dashboard compatibility within Increment 0. |
 | 3 | 3.2 | 14 Dec 2026 | Reconciles the dynamic workspace scope with RQ-001–011 and DQ-001–008. Supersedes the fixed primary inner grids and adds overflow, focus and workspace isolation requirements. |
 | 3 | 3.3 | 14 Dec 2026 | Traces the final desktop acceptance refinements to existing requirements and the Increment 0 test plan. |
+| 3 | 3.3 *(Milestone B note)* | 14 Dec 2026 | Links consolidated Milestone B research and the separately approved [Increment 1A specification](increments/increment-01a-common-data-feed.md) (`OP-INC-01A` v0.1, `CR-027`). Existing FR/NFR IDs govern the parent scope. |
 
 ### Contents
 
@@ -444,10 +445,10 @@ Data subscriptions, coverage, historical retention, storage rights, rate limits 
 
 | Open decision | Required resolution |
 | --- | --- |
-| API coverage / cost | Validate endpoint availability, timeframes, latency, quotas and licensing; choose sources and fallbacks. |
-| Deployment and database | Retain the existing React/TypeScript application and Cloudflare Pages deployment for the UI foundation; verify future backend topology, storage/retention, backup and operating budget. |
-| Analysis engine | Specify metric definitions, formulas, signals, thresholds, scenario rules, confidence and test datasets in the AES. No thresholds are validated by this SRS. |
-| User access and UI | Overview layout, default indicators, quick inspection, themes and navigation are agreed; confirm private/public scope and permissions before account/backend implementation. |
-| Implementation sequence | Follow the agreed increments: UI skeleton; common feed; shared technical indicators; futures, spot, options calculations; API integration; database/history; remaining features. Detail scope and tests in each increment specification; confirm service levels. |
+| API coverage / cost | Validate endpoint availability, timeframes, latency, quotas and licensing; choose sources and fallbacks. Preliminary unverified candidate leads are consolidated in [API feasibility](research/API_FEASIBILITY.md) and [Commercial data rights](research/COMMERCIAL_DATA_RIGHTS_AND_COSTS.md). |
+| Deployment and database | Retain the existing React/TypeScript application and Cloudflare Pages deployment for the UI foundation; verify future backend topology, storage/retention, backup and operating budget. Preliminary sizing estimates are in [Database and storage feasibility](research/DATABASE_AND_STORAGE_FEASIBILITY.md). |
+| Analysis engine | Specify metric definitions, formulas, signals, thresholds, scenario rules, confidence and test datasets in the AES. No thresholds are validated by this SRS. Candidate metric IDs are drafted in [Financial Metric Dictionary](research/FINANCIAL_METRIC_DICTIONARY.md) (unvalidated). |
+| User access and UI | Overview layout, default indicators, quick inspection, themes and navigation are agreed; confirm private/public scope and permissions before account/backend implementation. Visualization leads are in [Visualization feasibility](research/VISUALIZATION_FEASIBILITY.md). |
+| Implementation sequence | Follow the agreed increments: UI skeleton (released in v3.0.0); common feed (approved in [Increment 1A spec](increments/increment-01a-common-data-feed.md)); shared technical indicators; futures, spot, options calculations; API integration; database/history; remaining features. Detail scope and tests in each increment specification; confirm service levels. |
 
 Structural references: supplied academic SRS (Insurance Claim Processing and Fraud Detection System, Iteration 1) and Karl E. Wiegers SRS template (1999). Adapted for concise product requirements; academic-only sections omitted. Detailed architecture, API feasibility, database schema, UI mockups and implementation roadmap are separate design deliverables. Iteration 3 incorporates the approved Increment 0 design. The calculator-specific recovery specifications remain authoritative for calculator behavior. The UI foundation does not require live data, new financial calculations or a database. Full product acceptance remains distinct from incremental acceptance.

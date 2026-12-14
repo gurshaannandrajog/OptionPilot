@@ -21,9 +21,15 @@ Run `npm test` and `npm run build` on the feature branch. Obtain explicit approv
 
 ## v3.0.0 release approval
 
-On 14 December 2026, the owner approved Stage A after Documentation Milestone A and the independent **Go**. The owner accepted all five [documented limitations and verification conditions](VERIFICATION.md#remaining-limitations-accepted-by-the-owner). Stage A covers the feature-branch version bump, commit, push, pull request, GitHub CI and Cloudflare Pages preview verification. Production remains on v2.0.0. A separate Stage B approval is required before merging to `main`, deploying to production, creating the `v3.0.0` tag or publishing the GitHub Release.
+On 14 December 2026, the owner approved Stage A after Documentation Milestone A and the independent **Go**. The owner accepted all five [documented limitations and verification conditions](VERIFICATION.md#remaining-limitations-accepted-by-the-owner). Stage A covers the feature-branch version bump, commit, push, pull request, GitHub CI and Cloudflare Pages preview verification. The owner separately approved Stage B on 14 December 2026. PR #3 merged to `main`, and the existing workflows deployed the site, tagged `v3.0.0` and published the GitHub Release. [Stage B verification](VERIFICATION.md#v300-stage-b-production-verification) records the production checks and v2.0.0 rollback references.
 
 ## Back up each completed iteration
+
+### v3.1.0 Stage A authorization
+
+On 15 December 2026 the owner accepted Increments 1A and 1B, the combined independent Go recommendation, the documented limitations and deferral of both low-priority findings. Stage A authorizes the v3.1.0 candidate commit, feature branch push, pull request, CI and hosted Cloudflare preview verification. Stage B separately controls the production merge, deployment, tag and GitHub Release. Production and rollback references are recorded in the [v3.0.0 production verification](VERIFICATION.md#v300-stage-b-production-verification). [v3.1.0 Stage A evidence](VERIFICATION.md#v310-stage-a)
+
+### Version and release procedure
 
 For the next released iteration, bump the version number on its feature branch, including the lockfile:
 

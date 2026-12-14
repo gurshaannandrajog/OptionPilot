@@ -1,11 +1,17 @@
 # Changelog
 
-## 3.0.0 — Platform Increment 0 (Stage A preview)
+## 3.1.0 — Common Data Feed and technical indicators (Stage A preview)
+
+- Added validated candle and scalar inputs, dataset rights and provenance, bounded revision history and time-aware queries.
+- Connected Bitcoin workspaces to coherent synthetic price and volume history. Added calculated indicators, panes, overlays and compatible saved parameters.
+- The owner accepted both increments, the independent Go recommendation and the documented limitations. Stage A covers the preview candidate. [Verification](docs/VERIFICATION.md#v310-stage-a)
+
+## 3.0.0 — Platform Increment 0 (14 December 2026)
 
 - Added market category navigation, Bitcoin workspaces, configurable grids, and independent chart and dashboard templates.
 - Added demo and empty presentation modes and retained shared calculator access.
 - Added workspace layout saving and restoration, chart configuration, and responsive Grid, Strip and List presentations.
-- Recorded the owner’s acceptance of the five Increment 0 release limitations and verification conditions. Production release requires separate Stage B approval. See the [verification report](docs/VERIFICATION.md#remaining-limitations-accepted-by-the-owner).
+- Recorded the owner’s acceptance of the five Increment 0 release limitations and verification conditions. Stage B passed and the [v3.0.0 release](https://github.com/gurshaannandrajog/OptionPilot/releases/tag/v3.0.0) is published. See the [production verification report](docs/VERIFICATION.md#v300-stage-b-production-verification).
 
 ## 2.0.0 — Released calculator baseline
 

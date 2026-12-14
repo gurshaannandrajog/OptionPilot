@@ -9,3 +9,5 @@ The owner's initial hypothesis is that crypto dashboards appear more numerous or
 5. Track repeat use, retention and conversion by cohort, with privacy-aware measurement and clear success criteria.
 
 Market-entry gates include commercial data rights, regulatory classification and analytical reliability evidence. Before commercializing securities recommendations or actionable signals, seek appropriate professional regulatory and legal review for the relevant offering and jurisdiction.
+
+Candidate validation targets (such as 15–25 trader interviews, 5–10 prototype testers, and unverified SP-TBI incubator leads) are recorded as unexecuted planning leads in [Founder development and funding readiness](FOUNDER_DEVELOPMENT_AND_FUNDING_READINESS.md).

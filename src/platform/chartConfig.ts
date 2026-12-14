@@ -12,23 +12,40 @@ const metricGraphs: Partial<Record<IndicatorId, string>> = {
 };
 export const indicatorGraphId = (id: IndicatorId) => metricGraphs[id] ?? 'indicator:' + id.toLowerCase().replaceAll(' ', '-');
 
-export interface Indicator {
+export interface IndicatorParameters {
+  period: number;
+  slow?: number;
+  signal?: number;
+  stochastic?: number;
+  k?: number;
+  d?: number;
+}
+
+export interface Indicator extends IndicatorParameters {
   id: IndicatorId;
   visible: boolean;
-  period: number;
   color: ChartColor;
   height: 'compact' | 'normal' | 'large';
 }
+
+export interface Overlay {
+  id: typeof overlayIds[number];
+  color: ChartColor;
+  visible: boolean;
+  period?: number;
+  multiplier?: number;
+}
+
 export interface ChartConfig {
   type: typeof chartTypes[number];
   timeframe: typeof timeframes[number];
   indicators: Indicator[];
-  overlays: { id: typeof overlayIds[number]; color: ChartColor; visible: boolean }[];
+  overlays: Overlay[];
   levels: { price: number; label: string }[];
   scale: typeof scales[number];
   grid: boolean;
   crosshair: boolean;
-  study?: Pick<Indicator, 'period' | 'color'>;
+  study?: IndicatorParameters & Pick<Indicator, 'color'>;
 }
 
 export type ChartChange = (current: ChartConfig) => ChartConfig | undefined;

@@ -404,3 +404,102 @@ A targeted independent read-only re-verification assessed the AUD-001–008 reme
 ### v3.0.0 Stage A local release checks
 
 On 14 December 2026, `npm test` passed 127 of 127 tests across 11 suites and `npm run build` passed on Windows with Node.js 22.19.0 and npm 10.9.3. The package manifest and both root version fields in the lockfile report `3.0.0`. Stage A reuses the independent re-verification and the recorded browser and benchmark evidence above. GitHub CI and hosted preview results will be recorded against the preview commit in the pull request.
+
+## v3.0.0 Stage B production verification
+
+14 December 2026 · Production source commit `5e906bcb9506584a76ff6ea8719b591ed7572ce4`.
+
+- The owner approved Stage B and accepted all five [documented limitations and verification conditions](#remaining-limitations-accepted-by-the-owner). [PR #3](https://github.com/gurshaannandrajog/OptionPilot/pull/3) merged with the approved preview tree at `7bf0281522d6b6cc5bbbff19323b97c94b44b98e`.
+- The local release check passed 127 tests in 11 suites and the build succeeded. Both [main CI](https://github.com/gurshaannandrajog/OptionPilot/actions/runs/49302580183) and [versioned release backup](https://github.com/gurshaannandrajog/OptionPilot/actions/runs/49302580445) passed. The annotated `v3.0.0` tag resolves to the production source commit, and the [GitHub Release](https://github.com/gurshaannandrajog/OptionPilot/releases/tag/v3.0.0) is published.
+- Cloudflare Pages succeeded for the production source commit. The [production URL](https://optionpilot-e2c.pages.dev/) served HTML and JavaScript matching the [release deployment](https://397596c7.optionpilot-e2c.pages.dev/).
+- In a fresh headless Edge profile, Markets → Crypto → Bitcoin Overview worked at desktop size and in 360 px mobile emulation. Comprehensive Analysis, Futures, Options and Options Buying loaded directly and survived refresh.
+- The calculator returned the four expected premium and P&L results for a synthetic scenario, recalculated after a quantity change, and restored the saved plan after refresh. Workspace section visibility and layout lock were configurable. A named layout survived refresh and restored its saved settings after an intervening edit.
+- JavaScript, CSS, the lazy chart bundle and fonts loaded with zero browser runtime errors and zero failed asset responses. Existing browser storage was untouched. The 360 px check used emulation.
+- The [v2.0.0 release](https://github.com/gurshaannandrajog/OptionPilot/releases/tag/v2.0.0) remains available at `bdf8a642d7ff2e1faf4130df07543edbf9434785`. The [previous Cloudflare deployment](https://12ba5126.optionpilot-e2c.pages.dev/) still serves its v2.0.0 HTML and JavaScript.
+
+Stage B passed. Increment 0 is released and complete.
+
+## Documentation Milestone B consistency check
+
+14 December 2026 · Documentation-only integration on branch `docs/milestone-b-integration` from `v3.0.0` (`5e906bcb9506584a76ff6ea8719b591ed7572ce4`).
+
+- **Test/build exception (`AGENTS.md` §17)**: No application source, tests, dependencies, or package versions were modified; `npm test` and `npm run build` were not re-run.
+- **Release-records integration**: Applied the seven uncommitted `v3.0.0` Stage B documentation updates from `OptionPilot-v3.0.0-release-records` while preserving that worktree and `main`.
+- **Consistency and traceability**: Verified identifier uniqueness across `ADR-0001–0008` (with `0005–0008` Proposed), `CR-001–028`, and `CDF-01–12`; verified Markdown cross-references and `git diff --check` with zero whitespace/conflict errors. All unverified research leads and licensing/pricing assumptions remain explicitly marked unverified.
+
+## Increment 1A Batch 1 verification
+
+14 December 2026 · `feature/increment-01a-common-data-feed` at v3.0.0 baseline `5e906bcb9506584a76ff6ea8719b591ed7572ce4`. The owner approved OP-INC-01A v0.1, CR-027, ADR-0005–0008 and all six specification decisions. This check covers the authorized WP-A/WP-B scope. [Approved specification and planned RTM](increments/increment-01a-common-data-feed.md#5-requirements-and-traceability)
+
+| Requirement | Check and observed evidence | Result |
+| --- | --- | --- |
+| CDF-01 / T01 | Venue, market, option expiry/strike/side, ETH/SOL/equity, macro and aggregate identity. Canonical parameter order, separate mark/index series, compatible units and ambiguous symbol rejection. | Pass |
+| CDF-02 / T02 | Versioned contracts, funding decimals including `0.01% = 0.0001`, IV basis, seconds to milliseconds, UTC bounds and Monday anchoring. Null optional fields and zero values remain distinct. | Pass |
+| CDF-03 / T03 | Access before payload decoding, source and policy identity, manual unverified status, denied public and expired access, and unknown publication retained as null. | Pass |
+| CDF-04 / T04 | Invalid prices, impossible OHLC, nonfinite values, unsafe counts, invalid time/units, cyclic inputs and malformed siblings return structured rejections. Valid siblings persist. | Pass |
+| CDF-05 / T05 | Native and recorded-format synthetic rows produce matching candle values with distinct provenance. Invalid decimal strings fail. The programmatic manual adapter preserves origin. | Pass |
+| CDF-06 / T06 | Duplicates across different ingestion times, changed provisional observations, finalization, ordered corrections, conflicts, finality regression and retained-version capacity. Out-of-order revisions replay without overwriting the latest view. | Pass |
+| CDF-07 / T07 | Half-open sorted ranges, deterministic event ties, latest query, explicit limit and coverage, empties, cancellation and immutable nested records. | Pass |
+| CDF-08 / T08 | Missing 09:10 OI, eligible 09:05 at the maximum-age boundary, exclusion of 09:15, publication delays and later revisions, unknown availability, and freshness from the configured clock. | Pass |
+| CDF-09 / T09 | Hand-calculated 5m, 15m and 1h OHLCV for both formats. Missing fields propagate null. Open, delayed and incomplete constituents, misaligned ranges, incompatible inputs, truncated reads and overflow are handled explicitly. | Pass |
+| CDF-10–12 / T10–12 | Automated and browser baseline regressions, batch coverage review, full tests and build completed. Presentation integration, shared cache, integration verification and independent review remain Batch 2. | Baseline and batch portions verified |
+
+The Windows preflight passed 127 tests in 11 files. With Node.js 22.19.0 and npm 10.9.3, the final suite passed **180 tests in 14 files**, including 53 added feed tests and all 60 calculator regressions. `npm.cmd run build` and the strict TypeScript check of the three added test files passed.
+
+The existing headless Edge smoke passed after a sandboxed attempt could not start Edge. The smoke covered chart behavior and refresh, named workspace/dashboard restoration, desktop and emulated mobile reflow, saved calculator results and zero uncaught browser errors. It used a disposable profile and the local production build.
+
+Selective test-first checks observed a cyclic unit throw during runtime validation and temporal failures involving ordered final corrections and a future slot included in historical coverage. The focused checks passed after correction, followed by the full regression run. A distinct self-review traced the approved criteria to the feed modules and checked runtime entry points, persistence and calculator paths against baseline. The evidence establishes technical verification with local synthetic fixtures.
+
+## Increment 1A extended batch checkpoint
+
+14 December 2026 · WP-C/WP-D implementation gate passed on Windows (Node.js 22.19.0). CDF-01–09 retain the Batch 1 evidence and pass the rerun. CDF-06–08 also cover result-cache eviction, source revision invalidation, rights expiry, strict cutoff isolation, unchanged retained history and truncation. The initial cache test failed on repeated query identity before the cache was wired.
+
+| Requirement | Observed evidence |
+| --- | --- |
+| CDF-10 / T10 | One repository query for 31 identical presentation reads. All nine price histories, study and overlay fixtures go through the presentation feed. Demo and Empty remain isolated. Compatible intraday Bitcoin candles pass through a dedicated normalized dataset. |
+| CDF-11 / T11 | 185 tests across 15 suites including all 60 calculator regressions. Local Edge passed standalone DMI, chart timeframe and refresh, named workspace and dashboard restore, desktop and 360px emulation, saved calculator results and zero uncaught browser errors. |
+| CDF-12 / T12 | Production build and strict TypeScript passed. The contract, cache, provenance and execution evidence is recorded. Independent review is a separate owner gate. |
+
+Approval allows 1B to proceed directly after this checkpoint. The transitional 1A plots preserve legacy display fixture behavior. The approved 1B scope replaces supported price and study inputs with coherent synthetic history.
+
+## Increment 1A and 1B combined verification
+
+15 December 2026 · Local working tree on `feature/increment-01a-common-data-feed`, based on v3.0.0 at `5e906bc`. [Approved 1A RTM](increments/increment-01a-common-data-feed.md#5-requirements-and-traceability) · [Approved 1B RTM](increments/increment-01b-technical-indicator-engine.md#5-requirements-traceability-and-test-plan)
+
+### CDF regression coverage
+
+CDF-01–09 retain the per-requirement Batch 1 results above and passed in the final suite. CDF-10 uses the shared presentation feed for normalized price and volume, calculated studies and fictional display fixtures, with the same Demo/Empty boundary. CDF-11 passed the full calculator and workspace regression suite and Edge smoke. CDF-12 implementation evidence and handoff are recorded here. Independent review is pending its separate authorization.
+
+### IND requirements and actual evidence
+
+| ID | Implementation and verification | Result |
+| --- | --- | --- |
+| IND-01 / I01 | `engine.ts` consumes an authorized CDF query without the UI. Independent tests exercise immutable inputs and reject mixed units, preliminary bars, duplicates, malformed versions and out-of-range observations. | Pass |
+| IND-02 / I02 | All supplied SMA/EMA values and initial nulls pass. Tests cover default length 20, same-seed prefix invariance and recurrences. | Pass |
+| IND-03 / I03 | All supplied RSI and MACD points pass, including independent EMA seeds and signal/histogram timing. Flat and monotone RSI and invalid MACD periods are covered. | Pass |
+| IND-04 / I04 | All ATR, TR, +DI, −DI, DX and ADX vectors pass. Tests cover directional ties, declines, flat ranges and Wilder warm-up. | Pass |
+| IND-05 / I05 | All Bollinger and Stochastic RSI vectors pass. Tests exercise population variance at a large price offset, zero denominators and restarting K/D smoothing. | Pass |
+| IND-06 / I06 | Volume and anchored OBV vectors pass. Missing volume blocks volume-dependent results while price-only results remain available. Zero and missing are distinct. | Pass |
+| IND-07 / I07 | Independent VWAP vector passes with tests for zero volume, missing input, incomplete anchor and UTC midnight reset. Daily and weekly requests are unavailable. | Pass |
+| IND-08 / I08 | Results carry timing, seed, lineage, source quality and rights. Tests check revision cutoffs, gap reset, unknown publication in strict reads, manual origin and rights expiry. | Pass |
+| IND-09 / I09 | Repository and engine tests exercise identity, capacity, revision and parameter invalidation. Calculated projection reuse is independent of chart style, viewport and chart instance. | Pass |
+| IND-10 / I10 | All nine price timeframes share their own source with price-based studies. Tests check coherent minute rollups, matching price/volume inputs, default studies and unsupported daily/weekly VWAP. Edge displays calculated panes, standalone DMI and overlays, and verifies Demo/Empty isolation. | Pass |
+| IND-11 / I11 | Existing calculator, layout and chart regressions pass. Edge verified saved SMA parameters across refresh, named layout restore, independent graph timeframe, calculator saved plan, resize and 360px reflow. | Pass |
+| IND-12 / I12 | AES v0.1 and its independent fixture retained. Registry mappings, interfaces, limitations and evidence documented. Owner-authorized independent review remains pending. | Implementation gate passed |
+
+### Executed checks
+
+- `npm.cmd test` passed **208 tests in 16 files**, including the 127 v3.0.0 regressions and all 60 calculator tests. The final production build and strict TypeScript checks passed, including a separate check of the five feed and indicator test files. Windows, Node.js 22.19.0, npm 10.9.3.
+- The independent numerical fixture SHA-256 is `441e46b45581a6bbeef026890e539a47b4e1d12015146eac59eeab4969f1ac83`, matching the supplied file. Every supplied expected point was checked using AES tolerance and exact nulls. The runtime eligibility audit first observed a failing unauthorized-range/schema case, then verified rejection after the guard was added.
+- The final headless Edge smoke used a disposable profile and the local production build. It passed desktop layout, calculated overlays, standalone DMI, saved parameters and layouts, direct reload, chart interaction, saved calculator results, 360px emulation and Demo/Empty switching. It reported zero external page requests and zero uncaught browser errors.
+- A local Node/Vite SSR probe issued 31 equivalent 1h price and MACD request pairs per sample. Across five samples, one shared service made **2** repository reads (display and calculation purposes) versus **62** across isolated services. Median elapsed times were approximately 77 ms shared and 999 ms isolated. The probe compared identical data and parameters, included cold service setup, and overlapped the test suite. These are local measurements of reuse, with browser rendering outside the probe.
+
+### Handoff and limitations
+
+This evidence establishes technical verification against AES v0.1. Independent financial review, vendor parity, commercial data rights and production workloads remain separate gates. Data remains synthetic. VWAP is an intraday candle approximation and OBV depends on its declared source anchor. The presentation distinguishes computed synthetic studies from fictional display fixtures. Session calendars, exact monetary arithmetic and trading strategy validation remain future work.
+
+## v3.1.0 Stage A
+
+On 15 December 2026 the owner accepted Increments 1A and 1B, the documented limitations, and the combined independent **Go** recommendation. The owner reported **81/81 targeted tests** and **4/4 independent probes**, and accepted deferral of both low-priority findings. The implementation evidence above remains the accepted baseline. Stage A targets a PR preview. [Owner decision and deferrals](REQUIREMENTS_CHANGE_REGISTER.md#v310-independent-review-deferrals)
+
+The v3.1.0 candidate passed 208/208 tests in 16 suites, strict TypeScript for the application and five feed/indicator test files, and the production build on Windows with Node.js 22.19.0. The manifest and both root lockfile version fields match `3.1.0`. GitHub `main` and the dereferenced `v3.0.0` tag resolved to `5e906bc` at preflight.

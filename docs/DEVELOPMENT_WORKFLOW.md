@@ -4,7 +4,7 @@
 
 Bitcoin Market Intelligence & Trading Analysis Platform
 
-OP-WF-001  •  Version 1.2  •  11 December 2026  •  Draft for review
+OP-WF-001  •  Version 1.3  •  14 December 2026  •  Working revision
 
 ### Revision history
 
@@ -13,6 +13,7 @@ OP-WF-001  •  Version 1.2  •  11 December 2026  •  Draft for review
 | 1.0 | 04 Dec 2026 | Initial documentation-driven workflow, responsibilities, document versioning, verification and release controls. |
 | 1.1 | 04 Dec 2026 | Synchronized renamed calculator document paths and automatic versioned-release guidance. |
 | 1.2 | 11 Dec 2026 | Added change capture and approval, Brownfield design, traceability, selective TDD, independent verification and engineering learning. |
+| 1.3 | 14 Dec 2026 | Added extended execution batches and persistent verification checkpoints. |
 
 ## 1. Purpose and responsibilities
 
@@ -140,6 +141,14 @@ Keep discussions in chat and approved specifications in the repository. Each imp
 - Modify existing files incrementally; maintain modular math, validation, risk, storage, data feed and UI responsibilities. Preserve user data and existing functionality. Do not introduce unapproved financial assumptions, fabricate market data or expose secrets.
 - Run `npm test` and `npm run build` (`npm.cmd` on Windows if PowerShell blocks `npm.ps1`) when code or build-affecting files change. Add meaningful regression tests for calculation/risk changes and verify relevant UI interactions. Do not mark unexecuted checks as passed.
 - Do not stage new changes unless authorised for the task. Do not commit, push, merge, deploy, publish releases or alter tags without explicit approval. Use the configured author identity and never falsify platform-generated attribution.
+
+### 4.5 Extended execution batches
+
+An execution batch may combine compatible, explicitly approved increments. Keep each increment's approved revision, requirement IDs, work packages and acceptance criteria traceable. Sequence dependencies so that a failed gate can be diagnosed before dependent implementation begins.
+
+At each internal gate, run the required checks, resolve in-scope failures and record completed work, evidence, remaining work and blockers in the engineering journal or the increment's linked verification record. Use these records to resume across context compaction or an interrupted session. Continue automatically within the approved scope once a gate passes.
+
+Bring consequential ambiguities, unresolved blockers and authorization boundaries to the owner. Use a combined independent review and release when compatible with the evidence, risk and owner authorization. Owner acceptance and release approvals continue to apply at their established gates.
 
 ## 5. Implementation report and review
 

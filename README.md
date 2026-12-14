@@ -1,6 +1,6 @@
 # OptionPilot
 
-OptionPilot includes a local BTC options calculator and configurable Bitcoin market workspaces. This checkout contains the v3.0.0 Stage A preview candidate for Platform Increment 0, based on released v2.0.0. Market demonstrations use synthetic data. Calculator results use manually entered scenarios.
+OptionPilot includes a local BTC options calculator and configurable Bitcoin market workspaces. Platform Increment 0 is released in v3.0.0. Market demonstrations use synthetic data. Calculator results use manually entered scenarios.
 
 Open the app and choose **Crypto → Bitcoin** to inspect the workspace. Open **Calculators** or **Options Buying** for the shared calculator. Choose **Settings** to switch between demonstration and empty workspaces or change appearance. In the workspace, drag a card surface or panel heading and resize from the edges or corners in Grid presentation. Use **Layout** for section and presentation settings, and **Templates** to save or reset the arrangement.
 
