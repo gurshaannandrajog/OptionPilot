@@ -1,0 +1,13 @@
+# Common Data Feed architecture — research consolidation
+
+14 Dec 2026 · Proposed design; normative implementation details are in the proposed [Increment 1A specification](../increments/increment-01a-common-data-feed.md). Avoid duplicating that document here.
+
+## Architecture rationale
+
+A common feed standardizes financial inputs without erasing venue, instrument, unit, time, source, methodology, coverage or rights differences. Logical components: instrument and metric registries; provider adapters; runtime validation/normalization; bounded repository; query/distribution; quality/provenance and dataset permission policy. Adapters decode formats, core logic independent of UI and providers, presentation adapter maps existing catalogue IDs to series. Future acquisition via REST, WebSocket and bulk files, storage via Postgres/archives; all in modular app/backend initially rather than premature microservices. Finance engines publish derived series with dependency lineage; UI is consumer, not source. No hidden analysis dependencies on visible charts.
+
+Brownfield source reviewed at v3.0.0 `5e906bc`: `src/platform/demo.ts` produces 110 synthetic points and independent per-period indicator waves; `registry.ts` presentation metric IDs; `AssetWorkspace.tsx` direct cards/details demo access; `FinancialChart.tsx` direct fixture availability. Inspect `ChartCanvas.tsx` and other callers locally before changes. Keep display fixture behavior distinct from coherent financial fixture datasets (1m rollups). Do not repurpose independent display waves as real calculations. Preserve all existing storage, chart settings and geometry. Shared data cache separate from per-chart state and workspace sync.
+
+High-risk decisions: stable instrument/series ID, venue vs provider, explicit unit and quote/settlement, UTC ms at core/seconds at chart edge, half-open intervals, publication/availability time and conservative point-in-time queries, revisions/conflicts, nullable missing vs zero, origin/quality/rights isolation, no silent fallback/forward fill. Proposed local IDs and test matrix in spec. Future trade/OI/funding/options/order book contracts need domain-specific validation before activation. Manual input adapter programmatic first; no screenshot import UI. No live network or database in 1A. Source-agnostic does not mean source-interchangeable.
+
+ADRs proposed in spec (issue actual IDs after checking repository); two implementation batches A+B and C+D. Independent review targeted to high-risk contracts, not repetitive full audit. Research decision pending owner approval of exact issued spec. No runtime code modified.

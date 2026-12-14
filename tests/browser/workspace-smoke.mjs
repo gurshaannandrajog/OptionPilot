@@ -87,12 +87,15 @@ try {
   const targets = async () => (await fetch(entry, { signal: AbortSignal.timeout(3000) })).json();
   const page = await until(async () => (await targets()).find(target => target.type === 'page'), 'Edge page target was unavailable');
   const errors = [];
+  const externalRequests = [];
   let traceEvents = [];
   let traceComplete = false;
   const cdp = await connect(page.webSocketDebuggerUrl, packet => {
     if (packet.method === 'Runtime.exceptionThrown') {
       errors.push(packet.params.exceptionDetails.exception?.description ?? packet.params.exceptionDetails.text);
     }
+    if (packet.method === 'Network.requestWillBeSent' && /^https?:/.test(packet.params.request.url)
+      && !packet.params.request.url.startsWith(base + '/')) externalRequests.push(packet.params.request.url);
     if (packet.method === 'Tracing.dataCollected') traceEvents.push(...packet.params.value);
     if (packet.method === 'Tracing.tracingComplete') traceComplete = true;
   });
@@ -207,6 +210,7 @@ try {
 
   await cdp('Runtime.enable');
   await cdp('Page.enable');
+  await cdp('Network.enable');
   const lifecycleOnly = process.argv.includes('--lifecycle');
   const denseOnly = process.argv.includes('--dense-performance');
   if (process.argv.includes('--performance') || lifecycleOnly || denseOnly) {
@@ -571,6 +575,53 @@ try {
   assert.deepEqual(await ev(resultCards), calculatorResults);
   assert.deepEqual(errors, []);
   console.log('PASS light and dark themes, tablet and mobile reflow, saved calculator results and zero uncaught browser errors');
+
+  const priceChart = selectors.graph + ' .op-chart';
+  const chartSettings = 'dialog[aria-label="Chart settings"]';
+  const timeframeControl = selectors.graph + ' select[aria-label="Bitcoin price chart timeframe"]';
+  const smaPeriod = chartSettings + ' input[aria-label="SMA overlay period"]';
+  const modeControl = '.op-settings label:nth-of-type(2) select';
+  await dimensions(1280, 800);
+  await go('/assets/bitcoin', 'Bitcoin Overview');
+  await waitFor(q(priceChart + '[data-study-source="normalized-synthetic"] canvas'));
+  await setSelect(timeframeControl, '1h');
+  await click('Chart settings for Bitcoin price', selectors.graph);
+  for (const id of ['SMA', 'VWAP']) {
+    const checkbox = 'Array.from(' + q(chartSettings) + '.querySelectorAll("label")).find(label => label.textContent.trim() === '
+      + JSON.stringify(id) + ')?.querySelector("input[type=checkbox]")';
+    await waitFor(checkbox);
+    await ev('if (!(' + checkbox + ').checked) (' + checkbox + ').click()');
+  }
+  await waitFor(q(smaPeriod));
+  await setText(q(smaPeriod), 15);
+  await waitFor(stored + '.charts["graphs:price"].overlays.find(overlay => overlay.id === "SMA")?.period === 15');
+  await waitFor(q(chartSettings) + '.textContent.includes("Candle VWAP (HLC3 approximation, UTC day)")');
+  await click('Close Chart settings', chartSettings);
+  await setSelect(timeframeControl, '1D');
+  await waitFor(q(timeframeControl) + '.value === "1D"');
+  await cdp('Page.reload');
+  await waitFor(q(timeframeControl) + '?.value === "1D"');
+  await click('Chart settings for Bitcoin price', selectors.graph);
+  await waitFor(q(smaPeriod) + '?.value === "15"');
+  await waitFor(q(chartSettings) + '.textContent.includes("Unavailable for this timeframe.")');
+  await click('Close Chart settings', chartSettings);
+
+  await go('/settings', 'Settings');
+  await setSelect(modeControl, 'empty');
+  await waitFor('localStorage.getItem("optionpilot.platform.data-mode.v1") === "empty"');
+  await dimensions(360, 780, true);
+  await go('/assets/bitcoin', 'Bitcoin Overview');
+  await waitFor(q(priceChart + ' .op-chart-empty'));
+  assert.equal(await ev(q(priceChart + ' canvas')), null);
+  assert.ok(await ev(q(selectors.price) + '.textContent.includes("Unavailable")'));
+  await go('/settings', 'Settings');
+  await setSelect(modeControl, 'demo');
+  await waitFor('localStorage.getItem("optionpilot.platform.data-mode.v1") === "demo"');
+  await go('/assets/bitcoin', 'Bitcoin Overview');
+  await waitFor(q(priceChart + '[data-study-source="normalized-synthetic"] canvas'));
+  assert.deepEqual(errors, []);
+  assert.deepEqual(externalRequests, []);
+  console.log('PASS calculated overlays, persisted SMA period, daily VWAP unavailable, 360px Demo/Empty isolation and zero external page requests');
   }
 } finally {
   for (const socket of sockets) socket.close();

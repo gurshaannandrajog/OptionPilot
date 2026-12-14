@@ -1,13 +1,17 @@
-import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { ChartCandlestick, ChevronDown, ChevronUp, Ellipsis, Layers, Maximize2, X } from 'lucide-react';
 import { Catalogue } from '../Catalogue';
 import { Modal } from '../Modal';
 import { ActionButton, TimeframeControl } from '../GridControls';
 import { Templates } from '../Templates';
 import { chartTypes, colors, indicatorGraphId, indicatorIds, makeIndicator, overlayIds, scales, timeframes } from '../chartConfig';
-import type { ChartChange, ChartChangeIntent, ChartConfig, Indicator, IndicatorId } from '../chartConfig';
+import type { ChartChange, ChartChangeIntent, ChartConfig, Indicator, IndicatorId, IndicatorParameters, Overlay } from '../chartConfig';
 import { validChart } from '../configuration';
-import { demoSeries, hasIndicatorFixture } from '../demo';
+import { presentationFeed } from '../presentationFeed';
+import type { DisplayStudy } from '../presentationFeed';
+import { indicatorFields } from '../studySettings';
+import { definitions } from '../../analysis/indicators/definitions';
+import { displayDate } from '../demo';
 import type { Metric } from '../registry';
 import type { DataMode } from '../preferences';
 import type { ChartSync } from './chartSync';
@@ -15,6 +19,44 @@ import type { Timeframe } from '../workspaceState';
 import { ChartCanvas } from './ChartCanvas';
 
 const heights = ['compact', 'normal', 'large'] as const;
+
+const reasons: Record<NonNullable<DisplayStudy['reason']>, string> = {
+  'invalid-parameters': 'Invalid calculation parameters.',
+  'insufficient-history': 'Insufficient eligible history for these parameters.',
+  'unsupported-interval': 'Unavailable for this timeframe.',
+  'ineligible-input': 'Price history is ineligible.',
+  'permission-denied': 'Data use is unavailable for this purpose.',
+  'truncated-input': 'Calculation history is truncated.',
+  'missing-input': 'A required observation is missing.',
+  'zero-denominator': 'Calculation is undefined for a zero denominator.',
+  'incomplete-anchor': 'Coverage from the anchor is incomplete.',
+  'nonfinite': 'Calculation exceeds supported numeric precision.',
+  'incompatible-chart': 'This study requires Bitcoin price candles.',
+  'fixture-unavailable': 'This display fixture is unavailable for the selected period.',
+  'empty-mode': 'Empty data mode.',
+  'warm-up': 'Calculation is warming up.',
+  gap: 'The source history has a gap.',
+};
+
+function StudyInspection({ data, timeframe }: { data: DisplayStudy; timeframe: ChartConfig['timeframe'] }) {
+  const result = data.result;
+  const input = result?.input;
+  const latest = data.channels[0]?.values.at(-1);
+  return <>
+    {data.reason && data.reason !== 'empty-mode' && <small>{reasons[data.reason]}</small>}
+    {data.kind === 'display-fixture' && <small>Fictional display fixture.</small>}
+    {result?.request && input && <small>
+      {definitions[result.request.id].method} · {timeframe} · Synthetic input
+      {result.unit?.kind === 'ratio' ? ' · Oscillator points (0–100)' : result.unit?.kind === 'quantity' ? ' · BTC' : ' · USD/BTC'}
+      {input.seedStartMs !== null && ' · Seed ' + displayDate(input.seedStartMs) + ' IST'}
+      {input.anchor === 'UTC day' && ' · Anchor 00:00 UTC'}
+      {typeof input.anchor === 'number' && ' · Source anchor ' + displayDate(input.anchor) + ' IST'}
+      {latest && ' · Observation ' + displayDate(latest.timeMs) + ' IST'}
+      {' · ' + input.coverage.eligibleCount + ' eligible bars'}
+      {data.channels.some(channel => channel.values.some(point => point.value === null)) && ' · Gaps or warm-up in view'}
+    </small>}
+  </>;
+}
 
 export default function FinancialChart({ metric, config, defaults, apply, compact = false, mode, scope, sync, syncRange, syncCrosshair, appearance, addGraph,
   instanceScope, periodOverride, changePeriod, itemSettings }: {
@@ -32,13 +74,15 @@ export default function FinancialChart({ metric, config, defaults, apply, compac
   const [templateHost, setTemplateHost] = useState<HTMLDivElement | null>(null);
   const [notice, setNotice] = useState('');
   const study = metric.study && (config.study ?? makeIndicator(metric.study));
-  const period = study ? study.period : undefined;
-  const unavailable = useMemo(() => mode === 'empty' || (metric.study && period !== undefined
-    ? !hasIndicatorFixture(metric.study, period) : !demoSeries(metric, config.timeframe).length),
-  [mode, metric, period, config.timeframe]);
-  const displayedType = study && config.type === 'candlestick' ? 'line' : config.type;
+  const readStudy = (id: IndicatorId, settings: IndicatorParameters) =>
+    presentationFeed.indicator(mode, config.timeframe, id, settings, metric.id === 'price' || !!study);
+  const standalone = metric.study && study ? readStudy(metric.study, study) : null;
+  const reading = presentationFeed.read(mode, metric.id, config.timeframe);
+  const unavailable = standalone ? standalone.reason !== null : !reading.samples.some(sample => sample.value !== null);
+  const scalar = !!study || metric.id === 'volume';
+  const displayedType = scalar && config.type === 'candlestick' ? 'line' : config.type;
   const configured = config.indicators.filter(item => item.visible);
-  const visible = configured.filter(item => hasIndicatorFixture(item.id, item.period));
+  const visible = configured.filter(item => !readStudy(item.id, item).reason);
 
   useLayoutEffect(() => {
     if (expanded || !returnFocus.current) return;
@@ -54,6 +98,22 @@ export default function FinancialChart({ metric, config, defaults, apply, compac
 
   function configureIndicator(id: IndicatorId, patch: Partial<Indicator>) {
     apply(current => ({ ...current, indicators: current.indicators.map(item => item.id === id ? { ...item, ...patch } : item) }));
+  }
+
+  function configureOverlay(id: Overlay['id'], patch: Partial<Overlay>) {
+    apply(current => ({ ...current, overlays: current.overlays.map(item => item.id === id ? { ...item, ...patch } : item) }));
+  }
+
+  function parameterControls(id: IndicatorId, settings: IndicatorParameters, change: (patch: Partial<IndicatorParameters>) => void,
+    context: string) {
+    return indicatorFields(id, settings).map(field => <label key={field.key}>{field.label}<input type="number"
+      aria-label={context + ' ' + (field.key === 'period' ? 'period' : field.label.toLowerCase())}
+      min={field.minimum} max={500} value={field.value} onChange={event => {
+        const value = event.target.valueAsNumber;
+        if (Number.isFinite(value) && (field.key !== 'period' || (Number.isInteger(value) && value >= 1 && value <= 500))) {
+          change({ [field.key]: value });
+        }
+      }} /></label>);
   }
 
   function reorder(id: IndicatorId, direction: number) {
@@ -75,7 +135,7 @@ export default function FinancialChart({ metric, config, defaults, apply, compac
   function typeSelector() {
     return <label className="op-chart-type"><ChartCandlestick size={15} aria-hidden="true" /><select aria-label={metric.title + ' chart type'} value={displayedType}
           onChange={event => apply(current => ({ ...current, type: event.target.value as ChartConfig['type'] }))}>
-          {chartTypes.filter(value => !study || value !== 'candlestick').map(value => <option key={value} value={value}>{value[0].toUpperCase() + value.slice(1)}</option>)}
+          {chartTypes.filter(value => !scalar || value !== 'candlestick').map(value => <option key={value} value={value}>{value[0].toUpperCase() + value.slice(1)}</option>)}
         </select></label>;
   }
 
@@ -87,7 +147,8 @@ export default function FinancialChart({ metric, config, defaults, apply, compac
   }
 
   function plot(small: boolean, suffix: string) {
-    return <div className={'op-chart' + (small ? ' op-compact-chart' : '')}>
+    return <div className={'op-chart' + (small ? ' op-compact-chart' : '')}
+      data-study-source={standalone?.kind ?? reading.source ?? undefined}>
       <div className="op-chart-toolbar op-actions">
         <span className="op-chart-direct-type">{typeSelector()}</span>
         <span className="op-chart-direct-period">{periodSelector()}</span>
@@ -97,17 +158,21 @@ export default function FinancialChart({ metric, config, defaults, apply, compac
       </div>
       {!small && visible.length > 0 && <div className="op-indicator-legend" aria-label="Visible indicator panes">
         {visible.map(item => <button key={item.id} title={'Hide ' + item.id} aria-label={'Hide ' + item.id}
-          onClick={() => toggleIndicator(item.id)}>{item.id === 'DMI' ? 'DMI · +DI / −DI / ADX' : item.id} <X size={11} /></button>)}
+          data-study-source={readStudy(item.id, item).kind ?? undefined}
+          onClick={() => toggleIndicator(item.id)}>{item.id === 'DMI' ? 'DMI · +DI / −DI / ADX' : item.id}
+          {readStudy(item.id, item).kind === 'display-fixture' && ' · Fixture'} <X size={11} /></button>)}
       </div>}
-      {!small && configured.length > visible.length && <small>Some indicator parameters have no demo fixture.</small>}
-      {unavailable ? <div className="op-chart-empty">No {mode === 'demo' ? 'demo series' : 'market observations'} available.</div>
+      {!small && mode === 'demo' && configured.length > visible.length && <small>Some panes are unavailable. See Chart settings.</small>}
+      {unavailable ? <div className="op-chart-empty">{mode === 'demo' && standalone?.reason
+        ? reasons[standalone.reason] : 'No ' + (mode === 'demo' ? 'demo series' : 'market observations') + ' available.'}</div>
         : <div className="op-chart-scroll">
           <div className="op-chart-plot" style={small ? {} : { minHeight: 145 + visible.reduce((height, item) => height + (item.height === 'compact' ? 36 : item.height === 'large' ? 78 : 51), 0) }}>
-            <ChartCanvas metric={metric} config={config} compact={small} sync={sync} syncRange={syncRange} scope={instanceScope} fitAction={fitAction}
+            <ChartCanvas metric={metric} config={config} mode={mode} compact={small} sync={sync} syncRange={syncRange} scope={instanceScope} fitAction={fitAction}
               syncCrosshair={syncCrosshair} origin={origin + suffix} appearance={appearance} />
           </div>
         </div>}
-      <div className="op-chart-meta"><span>{mode === 'demo' ? 'Demo · IST' : 'Empty · IST'}</span>
+      <div className="op-chart-meta"><span>{mode === 'demo' ? 'Demo · IST' : 'Empty · IST'}
+        {standalone?.kind === 'computed' ? ' · Calculated' : reading.source === 'display-fixture' ? ' · Fixture' : ''}</span>
         <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer" title="Copyright (c) 2025 TradingView, Inc.">TradingView Lightweight Charts™</a>
       </div>
     </div>;
@@ -145,29 +210,23 @@ export default function FinancialChart({ metric, config, defaults, apply, compac
         <label><input type="checkbox" checked={config.grid} onChange={event => apply(current => ({ ...current, grid: event.target.checked }))} /> Grid lines</label>
         <label><input type="checkbox" checked={config.crosshair} onChange={event => apply(current => ({ ...current, crosshair: event.target.checked }))} /> Crosshair</label>
       </fieldset>
-      {study && <fieldset className="op-chart-options">
+      {study && metric.study && <fieldset className="op-chart-options">
         <legend>{metric.title} series</legend>
-        <label>Period<input aria-label="Graph period" type="number" min={1} max={500} value={study.period} onChange={event => {
-          const period = event.target.valueAsNumber;
-          if (Number.isInteger(period) && period >= 1 && period <= 500) {
-            apply(current => ({ ...current, study: { ...(current.study ?? study), period } }));
-          }
-        }} /></label>
+        {parameterControls(metric.study, study, patch => apply(current =>
+          ({ ...current, study: { ...(current.study ?? study), ...patch } })), 'Graph')}
         <label>Colour<select aria-label="Graph colour" value={study.color} onChange={event =>
           apply(current => ({ ...current, study: { ...(current.study ?? study), color: event.target.value as Indicator['color'] } }))}>
           {colors.map(value => <option key={value}>{value}</option>)}
         </select></label>
+        {standalone && <StudyInspection data={standalone} timeframe={config.timeframe} />}
       </fieldset>}
+      {scalar && config.type === 'candlestick' && <small>Candlesticks require OHLC values. This graph uses a scalar series.</small>}
       <fieldset className="op-chart-options">
         <legend>Indicator panes</legend>
         {config.indicators.length === 0 && <p>Use the Indicators catalogue to add a pane.</p>}
         {config.indicators.map((item, index) => <div key={item.id} className="op-indicator-settings">
           <strong>{item.id}</strong>
-          <label>Period<input type="number" aria-label={item.id + ' period'} min={1} max={500} value={item.period}
-            onChange={event => {
-              const period = event.target.valueAsNumber;
-              if (Number.isInteger(period) && period >= 1 && period <= 500) configureIndicator(item.id, { period });
-            }} /></label>
+          {parameterControls(item.id, item, patch => configureIndicator(item.id, patch), item.id)}
           <label>Colour<select aria-label={item.id + ' colour'} value={item.color}
             onChange={event => configureIndicator(item.id, { color: event.target.value as Indicator['color'] })}>
             {colors.map(value => <option key={value}>{value}</option>)}
@@ -182,7 +241,7 @@ export default function FinancialChart({ metric, config, defaults, apply, compac
             <ActionButton label={'Move ' + item.id + ' down'} disabled={index === config.indicators.length - 1} onClick={() => reorder(item.id, 1)}><ChevronDown size={15} /></ActionButton>
             <ActionButton label={'Remove ' + item.id} onClick={() => apply(current => ({ ...current, indicators: current.indicators.filter(indicator => indicator.id !== item.id) }))}><X size={14} /></ActionButton>
           </div>
-          {!hasIndicatorFixture(item.id, item.period) && <small>Demo period unavailable. Try {item.id === 'MACD' ? 12 : 14}.</small>}
+          <StudyInspection data={readStudy(item.id, item)} timeframe={config.timeframe} />
         </div>)}
       </fieldset>
       <fieldset className="op-chart-options">
@@ -200,6 +259,18 @@ export default function FinancialChart({ metric, config, defaults, apply, compac
                 ? { ...item, color: event.target.value as Indicator['color'] } : item) }))}>
               {colors.map(value => <option key={value}>{value}</option>)}
             </select></label>}
+            {overlay && id !== 'VWAP' && <label>Period<input type="number" aria-label={id + ' overlay period'}
+              min={2} max={500} value={overlay.period ?? 20} onChange={event => {
+                const period = event.target.valueAsNumber;
+                if (Number.isFinite(period)) configureOverlay(id, { period });
+              }} /></label>}
+            {overlay && id === 'Bollinger Bands' && <label>Multiplier<input type="number" aria-label="Bollinger Bands multiplier"
+              min={0.1} max={10} step={0.1} value={overlay.multiplier ?? 2} onChange={event => {
+                const multiplier = event.target.valueAsNumber;
+                if (Number.isFinite(multiplier)) configureOverlay(id, { multiplier });
+              }} /></label>}
+            {overlay && metric.id === 'price' && <StudyInspection data={presentationFeed.overlay(mode, config.timeframe, overlay)}
+              timeframe={config.timeframe} />}
           </div>;
         })}
       </fieldset>

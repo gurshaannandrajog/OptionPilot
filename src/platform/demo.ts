@@ -1,16 +1,16 @@
 import type { ChartConfig, IndicatorId } from './chartConfig';
-import type { Metric } from './registry';
 
 const seconds: Record<ChartConfig['timeframe'], number> = {
   '1m': 60, '3m': 180, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '4h': 14400, '1D': 86400, '1W': 604800,
 };
-export const demoEnd = Date.UTC(2026, 0, 1, 12) / 1000;
+export const demoEndMs = Date.UTC(2026, 0, 1, 12);
+export const demoDurationMs = (timeframe: ChartConfig['timeframe']) => seconds[timeframe] * 1000;
 const fullDate = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' });
 const shortDate = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', month: 'short', day: 'numeric' });
 const shortTime = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
-export function demoDate(timestamp: number, format: 'full' | 'date' | 'time' = 'full') {
-  return (format === 'full' ? fullDate : format === 'date' ? shortDate : shortTime).format(timestamp * 1000);
+export function displayDate(timestampMs: number, format: 'full' | 'date' | 'time' = 'full') {
+  return (format === 'full' ? fullDate : format === 'date' ? shortDate : shortTime).format(timestampMs);
 }
 
 const baselines: Record<string, number> = {
@@ -25,21 +25,22 @@ const baselines: Record<string, number> = {
 
 const wave = (i: number) => Math.sin(i * 0.208) * 0.36 + Math.sin(i * 0.063) * 0.64 + Math.sin(i * 1.57) * 0.12;
 export const demoTimes = (timeframe: ChartConfig['timeframe']) =>
-  Array.from({ length: 110 }, (_, index) => demoEnd - (109 - index) * seconds[timeframe]);
+  Array.from({ length: 110 }, (_, index) => demoEndMs - (109 - index) * demoDurationMs(timeframe));
 
-export function demoSeries(metric: Metric, timeframe: ChartConfig['timeframe']) {
-  const base = baselines[metric.id];
+export function demoSeries(metricId: string, timeframe: ChartConfig['timeframe']) {
+  if (!Object.hasOwn(baselines, metricId)) return [];
+  const base = baselines[metricId];
   if (base === undefined) return [];
   const step = seconds[timeframe];
-  const offset = Object.keys(baselines).indexOf(metric.id) * 6;
-  const movement = Math.abs(base) * (metric.id === 'price' ? 0.07 : 0.19);
-  return demoTimes(timeframe).map((time, i) => {
+  const offset = Object.keys(baselines).indexOf(metricId) * 6;
+  const movement = Math.abs(base) * (metricId === 'price' ? 0.07 : 0.19);
+  return demoTimes(timeframe).map((timeMs, i) => {
     const index = i + offset + Math.log2(step);
     const close = base + (wave(index) + (i - 80) / 230) * movement;
     const open = base + (wave(index - 1) + (i - 81) / 230) * movement;
     const wick = (0.025 + Math.abs(Math.sin(index * 2.646)) * 0.08) * movement;
     return {
-      time, open, close,
+      timeMs, open, close,
       high: Math.max(open, close) + wick,
       low: Math.min(open, close) - wick,
     };
@@ -64,11 +65,11 @@ export function hasIndicatorFixture(id: IndicatorId, period: number) {
   return id === 'MACD' ? period === 12 : period === 14 || ((id === 'RSI' || id === 'DMI') && period === 7);
 }
 
-export function indicatorFixture(id: IndicatorId, period: number, times: number[]) {
+export function indicatorFixture(id: IndicatorId, period: number, times: readonly number[]) {
   if (!hasIndicatorFixture(id, period)) return [];
   return indicatorBaselines[id].map(({ name, base, span }, channel) => ({
     name,
-    values: times.map((time, i) => ({ time, value: base + span * wave(i * (14 / period) + channel * 11 + id.length) })),
+    values: times.map((timeMs, i) => ({ timeMs, value: base + span * wave(i * (14 / period) + channel * 11 + id.length) })),
   }));
 }
 

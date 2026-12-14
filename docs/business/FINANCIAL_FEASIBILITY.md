@@ -4,7 +4,9 @@ Existing frontend and delivery use React, TypeScript, Vite, GitHub and Cloudflar
 
 During Increment 1A, investigate database design and estimate volumes from instrument count, event rates, payload size, retention, indexing and redundancy. Separate feasibility research from production API integration and persistent historical storage in later increments.
 
-Completed parallel research drafts—**Build-versus-buy analysis** and **Founder development and funding readiness** (alongside Financial Metric Dictionary, API feasibility, and Visualization feasibility)—await consolidation during Documentation Milestone B (`CR-024`) and are not yet integrated here. **Database and storage feasibility** and **Commercial data rights and costs** remain open research items (`CR-025`).
+Milestone B research drafts are now consolidated as **unverified preliminary leads and estimates** (`CR-024`, `CR-025`, `CR-028`):
+- Strategy and readiness: [Build-versus-buy analysis](../research/BUILD_VS_BUY_ANALYSIS.md) (hybrid modular proposal) and [Founder development and funding readiness](FOUNDER_DEVELOPMENT_AND_FUNDING_READINESS.md) (unverified SP-TBI / validation leads).
+- Sizing and rights leads: [Database and storage feasibility](../research/DATABASE_AND_STORAGE_FEASIBILITY.md) (preliminary storage/Supabase/R2 estimates) and [Commercial data rights and costs](../research/COMMERCIAL_DATA_RIGHTS_AND_COSTS.md) (illustrative monthly cost scenarios and break-even examples; not vendor quotes or committed budgets).
 
 ## Proposed model inputs
 

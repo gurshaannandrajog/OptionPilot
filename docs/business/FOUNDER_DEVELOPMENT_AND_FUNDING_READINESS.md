@@ -1,0 +1,15 @@
+# Founder development and funding readiness — research consolidation
+
+14 Dec 2026 · Proposed planning guidance, not evidence of funding eligibility or confirmed market demand. Preserve existing business vision, education, competitor and monetization documents.
+
+## Learning and product strategy
+
+Develop original financial engines and trader-centric question → evidence → calculation → visualization → relationship → interpretation workflow. BTC first; validate India market opportunity later; no need to implement all global markets before user value. Learn in parallel where changes are low-cost/reversible; research high-cost contracts, financial semantics, legal rights and coupled dependencies before implementing. Maturity stages per CR-019; Academy draws from validated learning, general education separate from live signals, synthetic examples and appropriate permissions.
+
+Founder learning: JS/TS/React, async/DSA, SQL/transactions, HTTP/REST/WS, backend/cache/auth/security/cloud/Git; finance TA, derivatives, Greeks/IV, market microstructure, macro/statistics and backtesting; market data licensing, financial regulation/privacy/tax/entity/equity/IP; BMC, TAM/SAM/SOM, PMF, interviews, pricing/unit economics, GTM, fundraising. No blanket mastery prerequisite. Quantitative and legal experts for high-consequence decisions.
+
+## Validation and incubator path
+
+SP-TBI informal discussion after Increment 0 (now released), application after 1A/1B or suitable evidence; stronger funding case after narrow authorized live analytical POC with historical verification and user feedback, not after building entire market universe. Prior advertised prototype grant up to ₹10 lakh and seed up to ₹25 lakh, historical student terms mentioned; current availability, amounts, equity terms, eligibility and windows unverified. Obtain official current terms before any application/commitment. Candidate experiments: 15–25 trader interviews and 5–10 prototype testers (proposed target); measure task time, usefulness, trust, willingness to pay and retention; do not treat as completed. Compare manual multi-tab workflow against explainable prototype. Candidate competitive set: CoinGlass, Coinalyze, Velo, Laevitas, Glassnode, CryptoQuant, CoinAnk; Sensibull, Quantsapp, Opstra, StockEdge, Trendlyne, Strike Money, GoCharting; TradingView, Finviz, Koyfin, Barchart, SpotGamma, Unusual Whales, OptionStrat. No verified gap or market size claims.
+
+Pitch evidence: problem and audience, demo and source traceability, staged roadmap, independent validation, data rights and compliance, competitor differentiation hypotheses, customer evidence, unit economics/quotes, team learning gaps and use of funds. Funds potentially for market-data agreements, financial/legal expertise, reliable infrastructure and customer validation; no committed amount. Free basic tools/education, premium analytics and authorized data/API future hypotheses; trial and restrained advertising only where suitable. No guarantees of returns or unvalidated signal claims. Five product areas Markets, Intelligence, Tools, Academy, Data/API conditional. No fundraising action taken.

@@ -29,12 +29,12 @@ Calculator V2.0.0 is the released baseline at `bdf8a64`. The platform foundation
 | Stage | Outcome | Status at issue |
 | --- | --- | --- |
 | Preparation | Calculator V2 stabilisation, audit and approved release; platform documentation | Complete at the V2.0.0 merge baseline |
-| 0 | UI skeleton and calculator integration | Audit remediation and targeted re-verification complete (**Go**). Owner approved v3.0.0 Stage A. See [project status](PROJECT_STATUS.md) for release gates. |
+| 0 | UI skeleton and calculator integration | Released and complete in v3.0.0. [Production verification](VERIFICATION.md#v300-stage-b-production-verification) passed. |
 | 0 refinement | Dynamic primary workspaces, resize overflow, focus and templates | Implemented and verified locally with regular-only manual vertical-scale persistence |
 | Doc Milestone A | Strategy, risk-based methodology & Increment 0 completion consolidation | Complete locally |
-| Doc Milestone B | Consolidate completed parallel research drafts | Pending (drafts not yet integrated) |
-| 1A | Common data feed network | Planned |
-| 1B | Shared technical indicator engine | Planned |
+| Doc Milestone B | Consolidate completed parallel research drafts & 1A spec | Consolidated in `docs/research/`, `docs/business/`, `ADR-0005–0008` and `OP-INC-01A` v0.1 with Batch 1 approved |
+| 1A | Common data feed network | Implemented and verified locally. Pending combined independent review. |
+| 1B | Shared technical indicator engine | Implemented and verified locally against [OP-INC-01B](increments/increment-01b-technical-indicator-engine.md) and [the AES](analysis-engine/technical-indicators-v0.1.md). |
 | 2 | Futures calculations | Planned |
 | 3 | Spot calculations | Planned |
 | 4 | Options calculations | Planned |
@@ -69,18 +69,16 @@ Exit gate: owner review of the implementation report and responsive behaviour, C
 
 OptionPilot targets comprehensive multi-market financial intelligence across cryptocurrency, Indian equities, and US equities, delivered incrementally. Bitcoin and the existing Bitcoin analysis framework remain the immediate priority; Ethereum and Solana are included in the proposed instrument universe while building reusable, market-independent infrastructure (`CR-016`). Comprehensive multi-market functionality is not required before delivering useful Bitcoin intelligence.
 
-**Completed parallel research drafts awaiting consolidation in Documentation Milestone B** (not yet integrated into canonical repository documents):
-- Financial Metric Dictionary
-- API feasibility
-- Build-versus-buy analysis
-- Visualization feasibility
-- Founder development and funding readiness
-
-**Remaining Increment 1A research**:
-- Database and storage feasibility
-- Commercial data rights and costs
-- Common Data Feed architecture
-- Formal Increment 1A specification
+**Consolidated Documentation Milestone B research** (drafts integrated; vendor terms, pricing, formulas, and market/funding claims remain unverified leads):
+- [Financial Metric Dictionary](research/FINANCIAL_METRIC_DICTIONARY.md)
+- [API feasibility](research/API_FEASIBILITY.md)
+- [Build-versus-buy analysis](research/BUILD_VS_BUY_ANALYSIS.md)
+- [Visualization feasibility](research/VISUALIZATION_FEASIBILITY.md)
+- [Founder development and funding readiness](business/FOUNDER_DEVELOPMENT_AND_FUNDING_READINESS.md)
+- [Database and storage feasibility](research/DATABASE_AND_STORAGE_FEASIBILITY.md)
+- [Commercial data rights and costs](research/COMMERCIAL_DATA_RIGHTS_AND_COSTS.md)
+- [Common Data Feed architecture](research/COMMON_DATA_FEED_ARCHITECTURE.md)
+- [Approved Increment 1A specification (`OP-INC-01A` v0.1)](increments/increment-01a-common-data-feed.md) and [ADR-0005](decisions/0005-provider-independent-typed-feed.md)–[ADR-0008](decisions/0008-financial-fixtures-vs-display-fixtures.md)
 
 ## 4. Shared data and calculation foundations
 
@@ -93,7 +91,7 @@ Depends on Increment 0 presentation interfaces. SRS focus: FR-010–017, 021, 10
 - Declare required/optional inputs and missing-data behavior; do not couple calculations to visible charts. Keep schema compatible with future persistence and asynchronous ingestion.
 - Perform early API feasibility research: endpoint coverage, units, data history, costs, licensing, refresh limits and fallbacks. No production API integration or database yet.
 
-CR-011 proposes formalizing the early work as an API and visualization feasibility study. Compare provider schemas, historical coverage and update frequency, REST and WebSocket, cost, licensing, quotas, available versus derived metrics, normalization, visualization types and renderer libraries. Record gaps and recommendations for owner review. The amendment remains proposed and production provider integration stays in Increment 5.
+CR-011 early API and visualization feasibility leads are consolidated in [API feasibility](research/API_FEASIBILITY.md) and [Visualization feasibility](research/VISUALIZATION_FEASIBILITY.md) (unverified candidate inventories; live POCs `API-01–12` and `VIS01–10` remain unexecuted, and production provider integration stays in Increment 5). The formal [Increment 1A specification (`OP-INC-01A` v0.1)](increments/increment-01a-common-data-feed.md) and [ADR-0005](decisions/0005-provider-independent-typed-feed.md)–[ADR-0008](decisions/0008-financial-fixtures-vs-display-fixtures.md) were approved on 14 December 2026. Implementation authorization covers Batch 1 (WP-A and WP-B).
 
 Exit gate: common feed specification and data dictionary approved; deterministic fixtures flow through shared interfaces to UI; tests cover units, timing, missing/invalid data and isolation. Provider assumptions and gaps documented.
 

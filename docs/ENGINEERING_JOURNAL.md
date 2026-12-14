@@ -1,5 +1,34 @@
 # OptionPilot Engineering Journal
 
+## 15 December 2026 — Extended batch final implementation gate
+
+Implemented and technically verified the approved shared indicator engine, coherent Bitcoin fixture history and chart settings/projection. The numerical fixture matches the supplied package byte-for-byte. Added gap-safe plotting and parameter compatibility evidence. All 208 tests, strict TypeScript, the production build and the extended local Edge smoke passed.
+
+Review readiness covers both increments. Targeted independent review should inspect rights and historical cutoff handling, seed/anchor and numerical conventions, cache invalidation and chart source lineage. Proposed release sequence after owner acceptance and separate authorization is a version bump, pull request with CI and hosted preview, followed by a tagged GitHub Release and deployed verification. v3.0.0 remains the rollback baseline. [Combined verification](VERIFICATION.md#increment-1a-and-1b-combined-verification)
+
+## 14 December 2026 — Extended batch internal checkpoint
+
+The owner approved remaining 1A and complete 1B, including OP-INC-01B v0.1, OP-AES-TI v0.1 and all six decisions. The correct extracted 1B package supplied the independent JSON reference, copied byte-for-byte. OP-WF-001 v1.3 and AGENTS.md record extended batch rules. CR-029 and ADR-0009 track the new scope and analysis boundary.
+
+The 1A implementation gate passed with 185 tests, strict TypeScript, production build and local Edge. The next work is the normative indicator engine, coherent synthetic history, settings and chart projection, numerical reference tests and final verification. Independent review, owner acceptance and release remain separate. [Checkpoint evidence](VERIFICATION.md#increment-1a-extended-batch-checkpoint)
+
+## 14 December 2026 — Increment 1A Batch 1
+
+- Owner approved OP-INC-01A v0.1, CR-027, ADR-0005–0008 and all six decisions. Batch 1 implemented CDF-01–09 on `feature/increment-01a-common-data-feed` at v3.0.0. The branch carried forward the Milestone B inventory of 13 modified files, seven research notes, one founder-readiness draft, four ADRs and the specification. All seven release-record files were reconciled against the separate worktree. At preflight, the only wording differences were two project-status extensions from Milestone B.
+- Feed contracts isolate dataset origin, rights, venue, units and instrument identity. Point-in-time selection uses explicit publication and revision order. Local ingestion order provides audit context. The bounded store preserves versions until capacity, and UTC rollups retain source lineage. Financial fixtures are independent of legacy display fixtures.
+- All 180 tests, the production build and the local Edge smoke passed. See the [verification report](VERIFICATION.md#increment-1a-batch-1-verification) for Red/Green observations and remaining Batch 2 gates. After an authorized Batch 2 and owner acceptance, propose the version bump, pull request and tagged GitHub Release with v3.0.0 as the rollback baseline.
+
+## 14 December 2026 — Documentation Milestone B: research consolidation and Increment 1A draft
+
+- **Release-records integration**: Incorporated the uncommitted `v3.0.0` Stage B closeout records from the separate `OptionPilot-v3.0.0-release-records` worktree into the documentation integration branch without modifying the release-records worktree or `v3.0.0` tag.
+- **Eight-topic research consolidation**: Integrated the seven `docs/research/` notes and [Founder development and funding readiness](business/FOUNDER_DEVELOPMENT_AND_FUNDING_READINESS.md), preserving all vendor terms, pricing, storage estimates, metric IDs, and funding/demand leads as explicitly **unverified**.
+- **Increment 1A specification and ADRs**: Integrated [OP-INC-01A v0.1](increments/increment-01a-common-data-feed.md) and reconciled proposed [ADR-0005](decisions/0005-provider-independent-typed-feed.md)–[ADR-0008](decisions/0008-financial-fixtures-vs-display-fixtures.md) and `CR-011`, `CR-024–028` in the [change register](REQUIREMENTS_CHANGE_REGISTER.md). Increment 1A remains **Proposed** pending owner review of §9 decisions before implementation.
+- **Verification exception**: Documentation-only integration (no changes to `src/`, `tests/`, `package.json`, or `package-lock.json`); application tests and builds were not re-run.
+
+## 14 December 2026 — v3.0.0 release and Increment 0 closeout
+
+The owner approved Stage B. PR #3 merged the approved Stage A tree at `5e906bcb9506584a76ff6ea8719b591ed7572ce4`. The main checks, release automation and Cloudflare Pages deployment passed. Production smoke checks reused the targeted Stage A browser flow in a fresh profile. The v3.0.0 release and v2.0.0 rollback references were independently confirmed. Increment 0 is complete. See [Stage B verification](VERIFICATION.md#v300-stage-b-production-verification).
+
 ## 14 December 2026 — v3.0.0 Release Stage A
 
 The owner approved Stage A and accepted all five documented limitations and verification conditions. GitHub `main` and the dereferenced `v2.0.0` tag point to `bdf8a642d7ff2e1faf4130df07543edbf9434785`. The feature-branch package and lockfile were advanced together to `3.0.0`. The local release run passed 127 tests and built successfully. The pull request records GitHub CI and hosted preview evidence for the deployed commit. Production integration requires separate Stage B approval.

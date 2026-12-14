@@ -5,7 +5,8 @@ import type { UpdateResult, WorkspaceRenderer } from './Workspace';
 import { Templates } from './Templates';
 import { defaultChart, timeframes } from './chartConfig';
 import { defaultDashboard, validChart, validDashboard } from './configuration';
-import { demoDate, demoEnd, demoQualitative, demoSeries } from './demo';
+import { displayDate } from './demo';
+import { presentationFeed } from './presentationFeed';
 import { browserStorage, clearNamedChildren, listTemplates, readLast, writeLast } from './templateStorage';
 import type { Template } from './templateStorage';
 import { dashboardKey, migrateDashboard, readDashboard, replacePrimary, snapshotState, validDashboardState, workspaceIds, writeDashboard } from './workspaceState';
@@ -30,22 +31,25 @@ function observeTheme(change: () => void) {
 
 function observation(metric: Metric, timeframe: string, mode: DataMode) {
   const interval = timeframes.find(value => value === timeframe) ?? '1h';
-  const demo = mode === 'demo' ? demoSeries(metric, interval) : [];
+  const feed = presentationFeed.read(mode, metric.id, interval);
+  const demo = feed.samples;
   const point = demo.at(-1);
   const previous = demo.at(-2);
-  const example = mode === 'demo' ? demoQualitative[metric.id] : undefined;
-  const change = point && previous ? (point.close - previous.close) / Math.abs(previous.close) : null;
+  const example = feed.example;
+  const current = point?.value ?? null;
+  const prior = previous?.value ?? null;
+  const change = current !== null && prior !== null && prior !== 0 ? (current - prior) / Math.abs(prior) : null;
   const unit = metric.unit ?? '';
-  const full = point ? fullNumber.format(point.close) : example?.value ?? 'Unavailable';
-  const value = point ? (Math.abs(point.close) < 0.1 ? tiny : Math.abs(point.close) < 10000 ? decimal : compactNumber).format(point.close)
+  const full = current !== null ? fullNumber.format(current) : example?.value ?? 'Unavailable';
+  const value = current !== null ? (Math.abs(current) < 0.1 ? tiny : Math.abs(current) < 10000 ? decimal : compactNumber).format(current)
     : example?.value ?? 'Unavailable';
-  return { demo, interval, example, value, full, unit, change, status: point || example ? 'Demo' : 'Unavailable' };
+  return { demo, interval, example, value, full, unit, change, feed, status: current !== null || example ? 'Demo' : 'Unavailable' };
 }
 
 function Sparkline({ data, rising }: { data: number[]; rising: boolean }) {
   const min = Math.min(...data);
   const span = Math.max(Math.max(...data) - min, Number.EPSILON);
-  const points = data.map((value, i) => (i * 72 / (data.length - 1)) + ',' + (19 - (value - min) / span * 16));
+  const points = data.map((value, i) => (i * 72 / Math.max(1, data.length - 1)) + ',' + (19 - (value - min) / span * 16));
   return <svg className={'op-sparkline ' + (rising ? 'op-positive' : 'op-negative')} viewBox="0 0 72 22" aria-hidden="true">
     <polyline points={points.join(' ')} fill="none" stroke="currentColor" strokeWidth="1.6" />
   </svg>;
@@ -60,7 +64,8 @@ function MetricCard({ metric, timeframe, mode }: { metric: Metric; timeframe: st
   return <div className="op-metric-reading">
     <div className="op-reading-value"><strong title={value.full + (value.unit ? ' ' + value.unit : '')}
       aria-label={value.full + (value.unit ? ' ' + value.unit : '')}>{reading(value)}</strong>
-      {value.demo.length > 0 && <Sparkline data={value.demo.slice(-25).map(point => point.close)} rising={(value.change ?? 0) >= 0} />}
+      {value.demo.length > 0 && value.demo.slice(-25).every(point => point.value !== null)
+        && <Sparkline data={value.demo.slice(-25).map(point => point.value!)} rising={(value.change ?? 0) >= 0} />}
     </div>
     <div className="op-reading-meta">
       {value.change !== null && <span className={value.change >= 0 ? 'op-positive' : 'op-negative'}>
@@ -79,8 +84,15 @@ function MetricDetails({ metric, timeframe, mode }: { metric: Metric; timeframe:
       <div><dt>Value</dt><dd>{value.full}{value.demo.length > 0 && value.unit && ' ' + value.unit}</dd></div>
       <div><dt>Change</dt><dd>{value.change === null ? 'Unavailable' : (value.change >= 0 ? '+' : '−') + decimal.format(Math.abs(value.change * 100)) + '%'}</dd></div>
       <div><dt>Comparison</dt><dd>{value.change === null ? 'Unavailable' : value.interval}</dd></div>
-      <div><dt>Observation time</dt><dd>{value.status === 'Demo' ? demoDate(demoEnd) + ' IST' : 'Unavailable'}</dd></div>
-      <div><dt>Source</dt><dd>{value.status === 'Demo' ? 'Local synthetic fixture' : 'Unavailable'}</dd></div>
+      <div><dt>Observation time</dt><dd>{value.feed.timeMs === null ? 'Unavailable' : displayDate(value.feed.timeMs) + ' IST'}</dd></div>
+      <div><dt>Source</dt><dd>{value.feed.source === 'normalized-synthetic' ? 'Coherent synthetic candle history'
+        : value.feed.source === 'display-fixture' ? 'Local synthetic display fixture' : 'Unavailable'}</dd></div>
+      {value.feed.result && <>
+        <div><dt>Coverage</dt><dd>{value.feed.result.coverage.eligibleCount} eligible bars · {value.interval}</dd></div>
+        <div><dt>Method</dt><dd>{metric.id === 'volume' ? 'Candle base volume' : value.feed.result.source?.series.method === 'independent-native-history'
+          ? 'Independent native history' : 'Coherent minute history'}</dd></div>
+        <div><dt>Available at</dt><dd>{value.feed.availableAtMs === null ? 'Unknown' : displayDate(value.feed.availableAtMs) + ' IST'}</dd></div>
+      </>}
       <div><dt>Status</dt><dd>{value.status}</dd></div>
     </dl>
     {value.example && <>

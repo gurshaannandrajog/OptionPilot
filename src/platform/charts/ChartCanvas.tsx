@@ -2,10 +2,13 @@ import { useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 import { AreaSeries, CandlestickSeries, ColorType, createChart, CrosshairMode, HistogramSeries, LineSeries, LineStyle, PriceScaleMode, TickMarkType } from 'lightweight-charts';
 import type { IChartApi, IRange, ISeriesApi, MouseEventParams, SeriesType, Time, UTCTimestamp } from 'lightweight-charts';
-import { demoDate, demoSeries, demoTimes, indicatorFixture } from '../demo';
+import { displayDate } from '../demo';
+import { presentationFeed } from '../presentationFeed';
+import type { DisplaySample } from '../presentationFeed';
 import { makeIndicator } from '../chartConfig';
 import type { ChartColor, ChartConfig } from '../chartConfig';
 import type { Metric } from '../registry';
+import type { DataMode } from '../preferences';
 import type { ChartSync } from './chartSync';
 import { workspaceDiagnostics, workspaceMark } from '../workspaceDiagnostics';
 import { readViewport, regularVerticalRange, restoreLogical, validViewRange, viewportKey } from './viewport';
@@ -14,6 +17,27 @@ import type { ChartView } from './viewport';
 const scaleModes = { regular: PriceScaleMode.Normal, logarithmic: PriceScaleMode.Logarithmic, percentage: PriceScaleMode.Percentage };
 const paneWeight = { compact: 0.7, normal: 1, large: 1.6 };
 const utc = (time: number) => time as UTCTimestamp;
+const plotSample = ({ timeMs, value }: DisplaySample) =>
+  value === null ? { time: utc(timeMs / 1000) } : { time: utc(timeMs / 1000), value };
+
+function drawConnectedSamples(samples: readonly DisplaySample[],
+  add: (primary: boolean) => ISeriesApi<SeriesType, Time>) {
+  // Lightweight Charts removes whitespace rows from connected line data.
+  // Use one series per contiguous run while keeping all slots on the shared time axis.
+  const runs: { start: number; stop: number }[] = [];
+  for (const [index, sample] of samples.entries()) {
+    if (sample.value === null) continue;
+    const last = runs.at(-1);
+    if (last?.stop === index) last.stop++;
+    else runs.push({ start: index, stop: index + 1 });
+  }
+  const primary = add(true);
+  const last = runs.pop();
+  primary.setData(samples.map((sample, index) => last && index >= last.start && index < last.stop
+    ? plotSample(sample) : { time: utc(sample.timeMs / 1000) }));
+  for (const run of runs) add(false).setData(samples.slice(run.start, run.stop).map(plotSample));
+  return primary;
+}
 
 function themeColors(container: HTMLElement) {
   const style = getComputedStyle(container);
@@ -28,8 +52,8 @@ function themeColors(container: HTMLElement) {
   };
 }
 
-export function ChartCanvas({ metric, config, compact, sync, syncRange, syncCrosshair, origin, appearance, scope, fitAction }: {
-  metric: Metric; config: ChartConfig; compact: boolean; sync: ChartSync; syncRange: boolean; syncCrosshair: boolean;
+export function ChartCanvas({ metric, config, mode, compact, sync, syncRange, syncCrosshair, origin, appearance, scope, fitAction }: {
+  metric: Metric; config: ChartConfig; mode: DataMode; compact: boolean; sync: ChartSync; syncRange: boolean; syncCrosshair: boolean;
   origin: string; appearance: string; scope: string; fitAction: RefObject<(() => void) | undefined>;
 }) {
   const canvas = useRef<HTMLDivElement>(null);
@@ -39,10 +63,13 @@ export function ChartCanvas({ metric, config, compact, sync, syncRange, syncCros
   useEffect(() => {
     const container = canvas.current;
     if (!container || typeof ResizeObserver === 'undefined') return;
-    const candles = demoSeries(metric, config.timeframe);
+    const reading = presentationFeed.read(mode, metric.id, config.timeframe);
+    const candles = reading.points
+      .map(({ timeMs, ...values }) => ({ ...values, time: utc(timeMs / 1000) }));
     const study = metric.study && (config.study ?? makeIndicator(metric.study));
-    const channels = metric.study && study ? indicatorFixture(metric.study, study.period, demoTimes(config.timeframe)) : [];
-    const samples = channels[0]?.values ?? candles.map(item => ({ time: item.time, value: item.close }));
+    const channels = metric.study && study ? presentationFeed.indicator(mode, config.timeframe, metric.study, study).channels : [];
+    const rawSamples = channels[0]?.values ?? reading.samples;
+    const samples = rawSamples.map(plotSample);
     if (!samples.length) return;
     const palette = themeColors(container);
     const chart = createChart(container, {
@@ -61,9 +88,9 @@ export function ChartCanvas({ metric, config, compact, sync, syncRange, syncCros
         borderColor: palette.grid,
         minBarSpacing: 1,
         lockVisibleTimeRangeOnResize: true,
-        tickMarkFormatter: (time: Time, type: TickMarkType) => demoDate(Number(time), type === TickMarkType.Time ? 'time' : 'date'),
+        tickMarkFormatter: (time: Time, type: TickMarkType) => displayDate(Number(time) * 1000, type === TickMarkType.Time ? 'time' : 'date'),
       },
-      localization: { timeFormatter: (time: Time) => demoDate(Number(time)) + ' IST' },
+      localization: { timeFormatter: (time: Time) => displayDate(Number(time) * 1000) + ' IST' },
     });
     active.current = { chart, lastBar: samples.length - 1 };
     workspaceMark('chart-mounted');
@@ -73,16 +100,19 @@ export function ChartCanvas({ metric, config, compact, sync, syncRange, syncCros
     if (study) {
       const first = channels[0];
       const color = palette.colors[study.color];
-      const series = config.type === 'area' ? chart.addSeries(AreaSeries, { lineColor: color, topColor: palette.grid, bottomColor: palette.grid, title: first.name })
-        : chart.addSeries(LineSeries, { color, lineWidth: 2, title: first.name });
-      series.setData(first.values.map(item => ({ ...item, time: utc(item.time) })));
-      primary = series;
+      primary = drawConnectedSamples(first.values, main => {
+        const options = { title: main ? first.name : '', lastValueVisible: main, priceLineVisible: main };
+        return config.type === 'area'
+          ? chart.addSeries(AreaSeries, { ...options, lineColor: color, topColor: palette.grid, bottomColor: palette.grid })
+          : chart.addSeries(LineSeries, { ...options, color, lineWidth: 2 });
+      });
       for (const [index, line] of channels.slice(1).entries()) {
         const options = { title: line.name, color: index === 0 ? palette.colors.Amber : palette.colors.Teal, priceLineVisible: false };
-        const plot = line.name === 'Histogram' ? chart.addSeries(HistogramSeries, options) : chart.addSeries(LineSeries, options);
-        plot.setData(line.values.map(item => ({ ...item, time: utc(item.time) })));
+        if (line.name === 'Histogram') chart.addSeries(HistogramSeries, options).setData(line.values.map(plotSample));
+        else drawConnectedSamples(line.values, main => chart.addSeries(LineSeries, { ...options, title: main ? line.name : '',
+          lastValueVisible: main }));
       }
-    } else if (config.type === 'candlestick') {
+    } else if (config.type === 'candlestick' && candles.length) {
       const candle = chart.addSeries(CandlestickSeries, {
         upColor: palette.bull, downColor: palette.bear, borderVisible: false,
         wickUpColor: palette.bull, wickDownColor: palette.bear, priceFormat,
@@ -91,22 +121,23 @@ export function ChartCanvas({ metric, config, compact, sync, syncRange, syncCros
       primary = candle;
     } else {
       const options = { lineWidth: 2 as const, priceFormat };
-      const trend = config.type === 'area' ? chart.addSeries(AreaSeries, {
-        ...options, lineColor: palette.colors.Blue, topColor: palette.grid, bottomColor: palette.grid,
-      }) : chart.addSeries(LineSeries, { ...options, color: palette.colors.Blue });
-      trend.setData(samples.map(item => ({ ...item, time: utc(item.time) })));
-      primary = trend;
+      primary = drawConnectedSamples(rawSamples, main => {
+        const style = { ...options, lastValueVisible: main, priceLineVisible: main };
+        return config.type === 'area' ? chart.addSeries(AreaSeries, {
+          ...style, lineColor: palette.colors.Blue, topColor: palette.grid, bottomColor: palette.grid,
+        }) : chart.addSeries(LineSeries, { ...style, color: palette.colors.Blue });
+      });
     }
 
     if (!compact && metric.id === 'price') {
-      config.overlays.filter(item => item.visible).forEach((overlay, index) => {
-        const offsets = overlay.id === 'Bollinger Bands' ? [-730, 730] : [260 * (index + 1)];
-        for (const offset of offsets) {
-          const layer = chart.addSeries(LineSeries, {
-            color: palette.colors[overlay.color], title: overlay.id, lastValueVisible: false, priceLineVisible: false, lineWidth: 1,
-          });
-          // Fixed synthetic offsets provide a visual fixture for an overlay without evaluating an indicator.
-          layer.setData(samples.map(({ time }, i) => ({ time: utc(time), value: 93000 + Math.sin(i / 15 + index) * 1850 + offset })));
+      config.overlays.filter(item => item.visible).forEach(overlay => {
+        const display = presentationFeed.overlay(mode, config.timeframe, overlay);
+        if (display.reason) return;
+        for (const channel of display.channels) {
+          drawConnectedSamples(channel.values, main => chart.addSeries(LineSeries, {
+            color: palette.colors[overlay.color], title: main ? channel.name : '', lastValueVisible: false,
+            priceLineVisible: false, lineWidth: 1,
+          }));
         }
       });
     }
@@ -116,25 +147,27 @@ export function ChartCanvas({ metric, config, compact, sync, syncRange, syncCros
     }));
 
     if (!compact) {
-      const times = samples.map(item => item.time);
+      const directions = new Map(candles.map(candle => [candle.time, candle.close >= candle.open ? palette.bull : palette.bear]));
       chart.panes()[0].setStretchFactor(3);
       for (const item of config.indicators) {
         if (!item.visible) continue;
-        const fixture = indicatorFixture(item.id, item.period, times);
-        if (!fixture.length) continue;
+        const display = presentationFeed.indicator(mode, config.timeframe, item.id, item, metric.id === 'price' || !!study);
+        if (display.reason) continue;
         const pane = chart.addPane();
         const paneIndex = pane.paneIndex();
         pane.setStretchFactor(paneWeight[item.height]);
-        fixture.forEach((line, index) => {
+        display.channels.forEach((line, index) => {
           const color = index === 0 ? palette.colors[item.color] : index === 1 ? palette.bear : palette.colors.Amber;
           const options = { title: line.name, priceLineVisible: false, priceFormat: { type: 'volume' as const } };
-          const plot = item.id === 'Volume' || line.name === 'Histogram'
-            ? chart.addSeries(HistogramSeries, { ...options, color }, paneIndex)
-            : chart.addSeries(LineSeries, { ...options, color, lineWidth: 1 }, paneIndex);
-          plot.setData(line.values.map((value, i) => ({
-            time: utc(value.time), value: value.value,
-            ...(item.id === 'Volume' && candles[i] ? { color: candles[i].close >= candles[i].open ? palette.bull : palette.bear } : {}),
-          })));
+          if (item.id === 'Volume' || line.name === 'Histogram') {
+            chart.addSeries(HistogramSeries, { ...options, color }, paneIndex).setData(line.values.map(value => {
+              const point = plotSample(value);
+              return item.id === 'Volume' ? { ...point, color: directions.get(point.time) } : point;
+            }));
+          } else {
+            drawConnectedSamples(line.values, main => chart.addSeries(LineSeries, { ...options, color,
+              title: main ? line.name : '', lastValueVisible: main, lineWidth: 1 }, paneIndex));
+          }
         });
       }
     }
@@ -150,7 +183,8 @@ export function ChartCanvas({ metric, config, compact, sync, syncRange, syncCros
       timeScale.setVisibleLogicalRange(restored);
       if (config.scale === 'regular' && previous?.vertical) priceScale.setVisibleRange(previous.vertical);
     }
-    const values = new Map<Time, number>(samples.map(item => [utc(item.time), item.value]));
+    const values = new Map<Time, number>();
+    for (const item of samples) if (item.value !== undefined) values.set(item.time, item.value);
     let applyingRange = false;
     let applyingCrosshair = false;
     let clearRangeFrame = 0;
@@ -274,7 +308,7 @@ export function ChartCanvas({ metric, config, compact, sync, syncRange, syncCros
       captureView.current = undefined;
       fitAction.current = undefined;
     };
-  }, [appearance, compact, config, fitAction, metric, origin, scope, sync, syncRange, syncCrosshair]);
+  }, [appearance, compact, config, fitAction, metric, mode, origin, scope, sync, syncRange, syncCrosshair]);
 
   return <>
     <div className="op-chart-canvas" ref={canvas} role="img" aria-label={metric.title + ' chart, demonstration data'} />
