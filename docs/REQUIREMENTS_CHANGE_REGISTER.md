@@ -255,4 +255,9 @@ Recorded on 14 December 2026 during Documentation Milestone B. These entries rec
 
 ## v3.1.0 independent review deferrals
 
-On 15 December 2026 the owner accepted the combined independent Go, the implementation evidence and both low-priority deferrals for CR-027 and CR-029. Both findings remain deferred at the owner's direction. The Stage A authorization supplied the disposition and counts. Finding-level descriptions are pending the review record. [Verification](VERIFICATION.md#v310-stage-a)
+On 15 December 2026 the owner accepted the combined independent Go, the implementation evidence and both low-priority deferrals for CR-027 and CR-029. The owner supplied the finding descriptions from the independent review. The register assigns the following IDs. [Verification](VERIFICATION.md#v310-stage-a)
+
+| ID | Finding | Impact and disposition | Trace |
+| --- | --- | --- | --- |
+| AUD-009 | Attached indicator pane formatting | Attached indicator panes uniformly use volume-style price formatting, while standalone indicators use indicator-specific precision. This presentation behavior dates to Increment 0 and leaves financial calculations unaffected. **Low · Owner-accepted deferral.** | [ChartCanvas.tsx](../src/platform/charts/ChartCanvas.tsx#L161) · IND-10 |
+| AUD-010 | OBV availability metadata with an absent anchor | Without the required anchor, the result correctly remains null with reason `incomplete-anchor`. Its `availableAtMs` can still contain the candle's availability timestamp. The impact is limited to availability metadata. **Low · Owner-accepted deferral.** | [engine.ts](../src/analysis/indicators/engine.ts#L103-L130) · IND-06, IND-08 |
