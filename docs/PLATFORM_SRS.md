@@ -4,7 +4,7 @@
 
 Bitcoin Market Intelligence & Trading Analysis Platform
 
-SRS Iteration 2  •  Version 2.0  •  04 December 2026  •  Draft for review
+SRS Iteration 3  •  Version 3.3  •  14 December 2026  •  Final desktop acceptance refinement
 
 ### Revision history
 
@@ -12,6 +12,10 @@ SRS Iteration 2  •  Version 2.0  •  04 December 2026  •  Draft for review
 | --- | --- | --- | --- |
 | 1 | 1.0 | 02 Dec 2026 | Initial specification: market data, analysis, history, dashboard, strategy modules, monitoring and quality requirements. |
 | 2 | 2.0 | 04 Dec 2026 | Overview, chart indicators (including DMI), shared data feed, UI controls and modularity. |
+| 3 | 3.0 | 04 Dec 2026 | Approved Increment 0 scope for category navigation, bounded grids, chart conversion, templates, search and design tokens. Retains existing IDs and calculator requirements. |
+| 3 | 3.1 | 05 Dec 2026 | Refines direct grid manipulation, viewport sizing, standalone indicator graphs and dashboard compatibility within Increment 0. |
+| 3 | 3.2 | 14 Dec 2026 | Reconciles the dynamic workspace scope with RQ-001–011 and DQ-001–008. Supersedes the fixed primary inner grids and adds overflow, focus and workspace isolation requirements. |
+| 3 | 3.3 | 14 Dec 2026 | Traces the final desktop acceptance refinements to existing requirements and the Increment 0 test plan. |
 
 ### Contents
 
@@ -19,9 +23,9 @@ SRS Iteration 2  •  Version 2.0  •  04 December 2026  •  Draft for review
 
 2. System overview and interfaces
 
-3. Functional requirements (FR-001–FR-108)
+3. Functional requirements (FR-001–FR-118)
 
-4. Non-functional requirements (NFR-001–NFR-023)
+4. Non-functional requirements (NFR-001–NFR-025)
 
 5. Acceptance criteria
 
@@ -31,9 +35,11 @@ SRS Iteration 2  •  Version 2.0  •  04 December 2026  •  Draft for review
 
 OptionPilot shall evolve from an options calculator into a unified web-based Bitcoin intelligence and decision-support platform. It shall collect, validate, store and analyse current and historical data, preserve previous reports and provide strategy-specific interpretations, levels, conditional entries, targets and invalidations.
 
-Scope: Bitcoin, relevant global markets, intraday options buying (CoinDCX), futures trading and spot accumulation. Automated order execution and guaranteed predictions are outside the initial scope. Existing calculators are to be retained and integrated.
+Scope: Bitcoin, relevant global markets, intraday options buying (CoinDCX), futures trading and spot accumulation, evolving incrementally toward a comprehensive financial intelligence platform covering cryptocurrency, Indian equities and US equities (`CR-016`). Bitcoin and its analysis framework remain the immediate priority; Ethereum and Solana are included in the proposed instrument universe alongside reusable market-independent infrastructure. Automated order execution and guaranteed predictions are outside the initial scope. Existing calculators are to be retained and integrated.
 
-FR identifies a functional requirement; NFR identifies a quality requirement. P0 = essential; P1 = important enhancement; P2 = advanced/future. “Shall” defines the intended capability at its assigned priority; priorities do not prescribe implementation order. Numerical service targets are provisional pending feasibility testing. SRS iteration numbering is independent of software release numbering. Iteration 2 preserves prior requirements; detailed implementation sequence, formulas and acceptance tests belong in the roadmap, Analysis Engine Specification (AES) and increment specifications.
+Analytical capabilities follow trader-centric design (`CR-017`)—evaluating trader question, required evidence, financial calculation, appropriate visualization, metric relationships, and interpretation/limitations—prioritizing workflow efficiency over indicator count. Feature maturity is explicitly distinguished across **Experimental**, **Technically verified**, **Financially validated**, **Analytically validated**, and **Production-ready** (`CR-019`); experimental financial functionality shall never be presented as validated analytical intelligence.
+
+FR identifies a functional requirement; NFR identifies a quality requirement. P0 = essential; P1 = important enhancement; P2 = advanced/future. “Shall” defines the intended capability at its assigned priority; priorities do not prescribe implementation order. Numerical service targets are provisional pending feasibility testing. SRS iteration numbering is independent of software release numbering. Iteration 3 retains the previous identifiers and amends Increment 0 presentation requirements; detailed implementation sequence, formulas and acceptance tests belong in the roadmap, Analysis Engine Specification (AES) and increment specifications.
 
 ## 2. System overview and interfaces
 
@@ -206,7 +212,7 @@ Refresh frequency does not imply source freshness. Delayed market feeds and clos
 
 **FR-058  [P1]  Detail views.** Provide dedicated derivatives, options, macro, ETF and liquidation pages. Include dedicated spot, futures, news/events and historical-data views. Provide quick detail panels from Overview metrics and related assets, with full-page navigation.
 
-**FR-059  [P2]  Custom workspace.** Allow configuration of visible widgets, indicators, timeframes and layout. Advanced freely rearrangeable/resizable layouts remain P2; the predefined modes required by FR-105 are independent of this advanced capability.
+**FR-059  [P0]  Custom workspace.** Allow rectangular drag, edge and corner resize and keyboard placement in the 3 × 3 outer grid and the bounded inner grids under FR-110 and FR-112. Provide direct surface or header dragging, previews, locks and independent visibility. Swap equal rectangles and resolve unequal allocations deterministically. Commit a valid complete configuration, including retained overflow when permitted by FR-116.
 
 **FR-060  [P0]  Live versus historical.** Clearly separate live observations from a selected report's preserved snapshot.
 
@@ -314,13 +320,33 @@ Refresh frequency does not imply source freshness. Delayed market feeds and clos
 
 **FR-104  [P0]  Presentation independence.** Hiding indicators, switching chart timeframes or changing layouts shall change only the presentation, not the configured analysis timeframes, data acquisition or calculations. Analysis shall not depend on dashboard components being mounted or a browser remaining open once scheduled backend services are implemented.
 
-**FR-105  [P0]  Workspace modes and navigation.** Provide Balanced (default), Chart focus and Data focus layouts; a collapsible desktop navigation sidebar and responsive mobile drawer. Keep the related-assets panel visible by default on desktop and collapsible. Allow section expansion and retain UI preferences locally.
+**FR-105  [P0]  Workspace layout and navigation.** Provide direct dashboard layout editing, named dashboard templates and a reset to the original layout. Retain a collapsible desktop sidebar, responsive mobile drawer, dismissible related markets, section expansion and local preferences.
 
 **FR-106  [P0]  Related markets and contextual summaries.** Provide a related-assets watchlist with latest value, change, trend chart, selectable comparison timeframe, timestamps and session/freshness status. Show ETF daily net flow, inflows/outflows, recent trend, cumulative flow and streak where available, distinguishing preliminary and final data. Show important BTC-relevant news summaries plus expandable detail, source, timestamp and original link.
 
 **FR-107  [P0]  Quick inspection.** Selecting a supported metric or related asset shall open a detail drawer on desktop or bottom sheet on mobile without losing workspace state; show values, comparison period, chart, explanation, timestamps, source and full-page navigation as available.
 
 **FR-108  [P0]  Demonstration and empty states.** Provide switchable demonstration and empty-data modes for development and UI inspection. Mark demonstration content visibly, show unavailable observations without misleading zero values, and distinguish future placeholder functionality from operational capabilities. Demonstration datasets shall not enter production analyses, alerts or historical records as real observations.
+
+**FR-109  [P0]  Market categories and asset registry.** Home shall link to Indian markets, US markets, Crypto, Commodities, Metals and Coming soon. All category pages shall be navigable. Initially, Crypto alone shall offer Bitcoin. The asset registry shall define identities, symbols, quote units, catalogues, charts, pages and defaults. Compose workspaces from this registry and preserve compatible calculator and Bitcoin routes.
+
+**FR-110  [P0]  Dynamic primary grids.** Each primary workspace shall allocate Cards, Graphs and Markets as valid nonoverlapping rectangles in a 3 × 3 outer grid without entity-specific orientation limits. Retain the reset allocations. Each entity shall adapt between 3 × 2 and 2 × 3 inner subdivisions per outer tile, yielding six inner cells per allocated outer tile. Apply capability-specific minimum item dimensions. Support zero to 54 configured items per entity and Grid, scrollable vertical List and scrollable horizontal Strip presentations. Configured items and their settings survive mode switches. Grid visibility depends on placement, dimensions and capacity. Permit repeated graph instances with independent settings and limit ordinary metric or market definitions to one instance per entity, including when converted. Catalogue size is independent of the configured-item limit.
+
+**FR-111  [P0]  Linked and converted charts.** Eligible Cards and Markets shall add linked charts through actions or by dragging into Graphs. Keep the original card when adding a graph. Existing cards shall switch between compact metrics and chart-only rendering. When converting, compact and reflow ordinary cards where possible, retain all visible cards, and reject placements that cannot fit. Converted charts shall support larger rectangles where space permits.
+
+**FR-112  [P0]  Information workspace.** Retain one separately configurable and persistent 3 × 3 Workspace 2 below the two primary workspaces, with its page-specific searchable catalogue and add, remove, drag and resize interactions. Defer detailed analytical content.
+
+**FR-113  [P0]  Independent search.** Provide specific search controls for app navigation, assets, metrics, markets, graphs, chart indicators and information panels. Item search shall identify displayed entries and allow independent visibility changes.
+
+**FR-114  [P0]  Dashboard, workspace and chart templates.** Provide separate versioned template models for complete dashboards, individual primary workspaces and single charts, with applicable global and page directories and save, save as, load, rename, duplicate, delete and reset operations. Retain last-used settings independently. Snapshot chart settings by value. Permit compatible cross-page loads after complete destination validation. Reject incompatible loads without partial changes. Migrate legacy primary configurations into 1A, initialize 1B and retain Workspace 2, selected items, chart settings and usable legacy records. Preserve calculator data.
+
+**FR-115  [P0]  Chart display and synchronization.** Provide chart display, indicator parameters, appearance and panes, overlay and critical-level controls. Approved metrics and indicators shall support standalone graph entities with independent settings, timeframes and templates. Chart catalogues shall distinguish attaching a pane from creating a standalone graph. Charts shall have independent views by default and optional range and crosshair synchronization. In Increment 0 unsupported fixture parameters shall report unavailable, manual vertical viewport persistence applies to `regular` scale mode, and `logarithmic` and `percentage` modes restore horizontal history with automatic vertical scaling (`CR-026`).
+
+**FR-116  [P0]  Resize overflow.** When explicit resizing or capacity reduction cannot place all affected items after rearrangement and eligible compaction, retain displaced items and settings in non-destructive overflow. Preview the result, show an overflow count and access, and explain committed overflow with OK and Do not show again. Suppression affects the explanation only. Attempt deterministic restoration when capacity becomes available. Reject ordinary moves and conversions that cannot produce a safe layout without creating overflow.
+
+**FR-117  [P0]  Entity focus.** Provide one-click entity maximize, minimize and restore in each primary workspace. Maximize one entity per workspace temporarily with all nine outer tiles and 54 inner cells. Keep minimized entities accessible by compact header restore buttons. Allow chart-setting edits during focus, disable geometry edits, preserve normal geometry and end focus on refresh. Preserve the individual chart expansion modal. In-section individual graph maximization is deferred.
+
+**FR-118  [P0]  Primary workspace instances.** Compose independent 1A and 1B workspaces in that order on all applicable existing AssetWorkspace pages, reusing the same workspace components and grid engine. Preserve page-specific catalogues and functions. Each instance has independent geometry, items, chart settings, presentation, transient interactions and chart synchronization. Initially 1B has empty configurable entities. Support an extensible instance model. Additional user-created workspaces are deferred.
 
 ## 4. Non-functional requirements
 
@@ -370,6 +396,10 @@ Refresh frequency does not imply source freshness. Delayed market feeds and clos
 
 **NFR-023  [P0]  Compatibility and isolation.** Preserve existing calculator behaviour, scenario storage compatibility and user preferences through incremental changes unless explicitly approved. Keep demonstration, empty, live and historical data states distinct; prevent fictional data from being interpreted as observed market data.
 
+**NFR-024  [P0]  Workspace design tokens.** Centralize the approved dark palette and typography in the Increment 0 specification. Use an accessible provisional light palette and system preference. Keep financial text contrast legible and retain the approved base gain and loss chart colours.
+
+**NFR-025  [P0]  Adaptive grid sizing.** Measure the usable area after sidebar, topbar, page and workspace controls. Fit each primary workspace’s regions inside its supported desktop allocation. Provide keyboard alternatives to pointer geometry editing. Preserve readable narrow stacking, navigation and scrolling while retaining desktop configurations. Advanced mobile configuration, touch manipulation and cross-device synchronization are deferred.
+
 ### 4.1 Provisional performance targets
 
 | Operation | Target |
@@ -383,6 +413,10 @@ Refresh frequency does not imply source freshness. Delayed market feeds and clos
 Targets are planning objectives, not verified service guarantees. Test conditions, data volumes, provider latency and acceptable degradation must be defined during system design.
 
 ## 5. Acceptance criteria
+
+The [final desktop acceptance record](REQUIREMENTS_CHANGE_REGISTER.md#final-desktop-acceptance-refinement) maps UAT-001 through UAT-038 to the existing functional, non-functional and Increment 0 requirements. The approved refinements preserve the integer outer 3×3 grid, adaptive subdivisions, six inner cells per outer tile and 54 configured items per entity. The [Increment 0 test plan](increments/increment-00-workspace-test-plan.md) defines the evidence required for acceptance.
+
+The dynamic workspace refinement uses the [Increment 0 acceptance criteria](increments/increment-00-ui.md#8-acceptance-and-verification-matrix), [planned checks](increments/increment-00-workspace-test-plan.md) and [requirements traceability matrix](increments/increment-00-workspace-traceability.md). Approval and verification apply to the relevant increment scope.
 
 - Automatic market ingestion with timestamps and explicit stale/missing states.
 
@@ -416,4 +450,4 @@ Data subscriptions, coverage, historical retention, storage rights, rate limits 
 | User access and UI | Overview layout, default indicators, quick inspection, themes and navigation are agreed; confirm private/public scope and permissions before account/backend implementation. |
 | Implementation sequence | Follow the agreed increments: UI skeleton; common feed; shared technical indicators; futures, spot, options calculations; API integration; database/history; remaining features. Detail scope and tests in each increment specification; confirm service levels. |
 
-Structural references: supplied academic SRS (Insurance Claim Processing and Fraud Detection System, Iteration 1) and Karl E. Wiegers SRS template (1999). Adapted for concise product requirements; academic-only sections omitted. Detailed architecture, API feasibility, database schema, UI mockups and implementation roadmap are separate design deliverables. Iteration 2 incorporates approved post-Iteration 1 platform decisions; it does not replace calculator-specific recovery specifications. The UI foundation does not require live data, new financial calculations or a database. Full product acceptance remains distinct from incremental acceptance.
+Structural references: supplied academic SRS (Insurance Claim Processing and Fraud Detection System, Iteration 1) and Karl E. Wiegers SRS template (1999). Adapted for concise product requirements; academic-only sections omitted. Detailed architecture, API feasibility, database schema, UI mockups and implementation roadmap are separate design deliverables. Iteration 3 incorporates the approved Increment 0 design. The calculator-specific recovery specifications remain authoritative for calculator behavior. The UI foundation does not require live data, new financial calculations or a database. Full product acceptance remains distinct from incremental acceptance.
