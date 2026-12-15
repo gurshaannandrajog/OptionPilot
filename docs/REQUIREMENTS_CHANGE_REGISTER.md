@@ -261,3 +261,72 @@ On 15 December 2026 the owner accepted the combined independent Go, the implemen
 | --- | --- | --- | --- |
 | AUD-009 | Attached indicator pane formatting | Attached indicator panes uniformly use volume-style price formatting, while standalone indicators use indicator-specific precision. This presentation behavior dates to Increment 0 and leaves financial calculations unaffected. **Low · Owner-accepted deferral.** | [ChartCanvas.tsx](../src/platform/charts/ChartCanvas.tsx#L161) · IND-10 |
 | AUD-010 | OBV availability metadata with an absent anchor | Without the required anchor, the result correctly remains null with reason `incomplete-anchor`. Its `availableAtMs` can still contain the candle's availability timestamp. The impact is limited to availability metadata. **Low · Owner-accepted deferral.** | [engine.ts](../src/analysis/indicators/engine.ts#L103-L130) · IND-06, IND-08 |
+
+## Increment 1C owner approval
+
+On 15 December 2026 the owner explicitly approved OP-INC-01C v0.2, UX-01–20, WP-A–T and the five automatic internal verification gates. The attached specification is preserved as issued. This approval supersedes its proposal status. The local main, origin/main and v3.1.0 tag resolve to the specified merge. CR-030–049 were available after CR-029. AUD-009 is in scope for presentation correction. AUD-010 remains deferred. Release actions require separate authorization. [Approved specification](increments/increment-01c-design-system.md) · [Traceability](increments/increment-01c-traceability.md)
+
+| Change | Approved scope | Requirement |
+| --- | --- | --- |
+| CR-030 | Adaptive maximized entities | UX-01 |
+| CR-031 | Editing in maximized sections | UX-01 |
+| CR-032 | Typography hierarchy | UX-02 |
+| CR-033 | Global and category font sizes | UX-02,08 |
+| CR-034 | Four-language UI | UX-04 |
+| CR-035 | Financial formatting consistency | UX-05 / AUD-009 |
+| CR-036 | Central design system, Settings/Profile and preferences | UX-03,06–11 |
+| CR-037 | Transparent page/workspace headings | UX-02 |
+| CR-038 | Footer and navigation | UX-13 |
+| CR-039 | Informational and transparency pages | UX-14 |
+| CR-040 | Academy foundation and contextual learning | UX-15 |
+| CR-041 | Premium typography | UX-16 |
+| CR-042 | Royal Light/Dark presets | UX-16 |
+| CR-043 | Editorial and analytical visual roles | UX-16 |
+| CR-044 | Table presentation | UX-17 |
+| CR-045 | Editable Analytical Terminal template | UX-18 |
+| CR-046 | Interface density and compact spacing | UX-03,08,17 |
+| CR-047 | Login/registration design foundation | UX-19 |
+| CR-048 | Auth/admin architecture planning | UX-20 |
+| CR-049 | Parallel product-development workstreams | UX-20 |
+
+The approved CR-030–049 changes are implemented on the local Increment 1C branch. All five internal checks passed. AUD-009 is corrected through shared price formats with attached and standalone study parity verified. The financial-format checks separately cover grouped crores. AUD-010 remains deferred. Targeted independent review, owner acceptance and release authorization are separate. [Traceability](increments/increment-01c-traceability.md) · [Evidence](VERIFICATION.md#increment-1c-local-verification)
+
+## Increment 1C independent review findings and remediation
+
+On 15 December 2026 the targeted independent review returned **Conditional Go** and identified two Medium and four Low findings (`AUD-011–016`). The remediation batch addresses `AUD-011–013` and `AUD-015–016` while retaining `AUD-014` non-destructive rollback handling. Targeted independent recheck and owner acceptance remain separate.
+
+| ID | Severity & finding | Remediation and disposition | Trace |
+| --- | --- | --- | --- |
+| AUD-011 | **Medium.** Untranslated and mixed-script UI and ARIA strings in workspace, grid, chart, navigation and calculator storage warning controls. | Wrapped remaining user-visible and accessibility labels with `t(...)` and `controlLabel(...)` and added parameterized catalog keys across all four locales. **Independently confirmed (Go).** | `Platform.tsx`, `GridControls.tsx`, `Workspace.tsx`, `ChartCanvas.tsx`, `FinancialChart.tsx`, `App.tsx`, `i18n.ts` · UX-04, UX-06, UX-17 |
+| AUD-012 | **Medium.** Corrupt, oversized, or unreadable `optionpilot.platform.preferences` records lacked bounded version preservation, typed read/write operation semantics, and consistent recovery checks. | Added bounded `classifyOversizedPreference`, typed `savePreferencesResult` (`saved`, `recovered`, `read-blocked`, `blocked`, `write-failed`), pre-backup and pre-replacement consistency checks (`readConsistentRaw`), and distinct notification routing (`settings-unavailable`, `settings-read`, `settings-version`, `settings-oversized`, `settings-storage`). Final independent confirmation passed 3 focused tests and verified notification and stale-record recovery fixes. Residual limitation: `localStorage` does not guarantee atomic cross-tab transactions. **Independently confirmed (Go).** | `userPreferences.ts`, `PreferencesProvider.tsx`, `LocalRecordsProvider.tsx`, `localRecords.ts`, `LocalSettings.tsx`, `Settings.tsx`, `translations/settings.ts` · UX-03, UX-09, UX-11 |
+| AUD-013 | **Low.** Fixed `px` font sizes on secondary headings, compact tile headings, and chart metadata bypassed typography scale and base size tokens. | Replaced fixed `px` sizes on `.op-brand`, `.op-nav-group h2`, `.op-global-search kbd`, `.op-home h2`, `.op-category-card h3`, `.op-modal-header h2`, `.op-workspace-meta`, `.op-indicator-legend button`, compact `@container (max-height: 72px) .op-tile-title h3`, and `.op-chart-meta` with semantic CSS variables. **Independently confirmed (Go).** | `platform.css` · UX-02, UX-08 |
+| AUD-014 | **Low.** Released `v3.1.0` (`2673d7d3`) rejects `presentation: 'table'` in dashboards and named templates upon source rollback. | Preserved existing non-destructive `blocked` / preserved-template recovery behavior without data overwrite; documented rollback limitations for `table`-enabled records under `v3.1.0`. **Retained & accepted.** | `configuration.ts`, `workspaceState.ts`, `VERIFICATION.md` · UX-12, UX-17 |
+| AUD-015 | **Low.** `ChartCanvas` recreated the chart on light/dark `appearance` changes and omitted series/price-line color updates; Settings lacked `Account` future-design rows (`UX-06`) and distinct `Export preferences` vs `Export theme` search destinations. | Removed `appearance` from `ChartCanvas` chart-creation dependencies and added in-place theme updaters for chart layout, grid/scale borders, series, overlays, price lines, and Volume bars; added `Planned account capabilities` rows, indexed Notifications/Profile/Data controls, and split `Export preferences` (`#setting-export`) and `Export theme` (`#setting-export-theme`) into distinct Settings search destinations. **Independently confirmed (Go).** | `ChartCanvas.tsx`, `platform.css`, `LocalSettings.tsx`, `Settings.tsx` · UX-03, UX-06, UX-08 |
+| AUD-016 | **Low.** Hindi translations used `प्रदर्शन` for both `Demo` and `Display`, and `README.md` still described `v3.0.0` as current. | Updated Hindi `Demo`/`Demonstration` keys to `डेमो` while keeping `Display` as `प्रदर्शन`, and updated `README.md` for `v3.1.0` baseline and Increment 1C scope. Native-speaker linguistic validation remains pending. **Independently confirmed (Go).** | `translations/*.ts`, `README.md` · UX-04, UX-12 |
+
+## Increment 1C Stage A acceptance and deferred next-batch requirements
+
+On 16 December 2026, following desktop acceptance, independent technical **Go** (including final `AUD-012` confirmation), and closure of `AUD-011–016`, the owner authorized **v3.2.0 Stage A** release preparation (`feature/increment-01c-design-system`, PR to `main`, CI, and Cloudflare Pages preview verification). Stage B (merge to `main`, production deployment, version tag, and GitHub Release) remains unauthorized.
+
+The following five UI refinements are allocated as **proposed next-batch requirements** (not implemented in `v3.2.0`):
+
+| Change | Proposed next-batch requirement | Status |
+| --- | --- | --- |
+| CR-050 | Reversible Standard / Analytical Terminal layout selector | Proposed (deferred) |
+| CR-051 | Independent preservation of both modes, including customization, named templates and unsaved changes | Proposed (deferred) |
+| CR-052 | Dashboard and Workspace header refinement: reduce visual clutter, improve spacing, control grouping and hierarchy while retaining existing functionality | Proposed (deferred) |
+| CR-053 | Dedicated mobile Settings navigation rather than stacking the complete desktop navigation above page content | Proposed (deferred) |
+| CR-054 | Mobile spacing and typography refinement | Proposed (deferred) |
+
+Performance backlog items (bundle splitting, route lazy loading, and locale catalog optimization) remain deferred.
+
+**Accepted limitations (Increment 1C / v3.2.0 Stage A):**
+
+- `AUD-010` remains deferred.
+- `localStorage` does not guarantee atomic cross-tab transactions.
+- Table-enabled dashboards and templates may be unavailable under `v3.1.0` rollback, with existing non-destructive preservation behavior.
+- Native-speaker financial terminology validation remains outstanding.
+- Physical-touch, screen-reader, and broader browser verification remain outstanding.
+- Owner physical-mobile acceptance remains pending for the hosted preview.
+- Actual online authentication, administration, billing, and usage enforcement remain architecture plans.
+- Bundle optimization remains deferred.

@@ -29,6 +29,14 @@ On 14 December 2026, the owner approved Stage A after Documentation Milestone A 
 
 On 15 December 2026 the owner accepted Increments 1A and 1B, the combined independent Go recommendation, the documented limitations and deferral of both low-priority findings. Stage A authorizes the v3.1.0 candidate commit, feature branch push, pull request, CI and hosted Cloudflare preview verification. Stage B separately controls the production merge, deployment, tag and GitHub Release. Production and rollback references are recorded in the [v3.0.0 production verification](VERIFICATION.md#v300-stage-b-production-verification). [v3.1.0 Stage A evidence](VERIFICATION.md#v310-stage-a)
 
+### v3.1.0 Stage B release
+
+The owner authorized PR #4 at approved head `da8c1ad` on 15 December 2026. The merge, main CI, Cloudflare deployment and automatic GitHub tag and release passed. The v3.0.0 tag and deployment remain the rollback references. [Stage B verification](VERIFICATION.md#v310-stage-b-production-verification)
+
+### v3.2.0 Stage A authorization
+
+On 16 December 2026 the owner accepted Increment 1C following desktop acceptance, independent **Go** (with `AUD-011–016` closed and `AUD-012` final storage confirmation), and the [accepted limitations](REQUIREMENTS_CHANGE_REGISTER.md#increment-1c-stage-a-acceptance-and-deferred-next-batch-requirements). Stage A authorizes the `3.2.0` version bump on `feature/increment-01c-design-system`, complete release regression verification, branch commit and push, pull request targeting `main`, GitHub CI verification, and Cloudflare Pages hosted preview verification. `v3.1.0` (`2673d7d3`) remains the live production and rollback baseline until Stage B is separately authorized.
+
 ### Version and release procedure
 
 For the next released iteration, bump the version number on its feature branch, including the lockfile:

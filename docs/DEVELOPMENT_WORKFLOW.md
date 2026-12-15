@@ -152,6 +152,8 @@ Bring consequential ambiguities, unresolved blockers and authorization boundarie
 
 ## 5. Implementation report and review
 
+Product batches record the primary milestone, ready side tasks, dependencies and gates across the six [product workstreams](increments/increment-01c-workstreams.md). Independent research can proceed while an implementation batch runs. Concurrent writers use separate worktrees.
+
 | Report section | Required evidence |
 | --- | --- |
 | Baseline and scope | Initial/final branch, commit, staged/unstaged/untracked changes, approved scope. |
