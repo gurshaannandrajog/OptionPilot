@@ -33,8 +33,8 @@ Calculator V2.0.0 is the released baseline at `bdf8a64`. The platform foundation
 | 0 refinement | Dynamic primary workspaces, resize overflow, focus and templates | Implemented and verified locally with regular-only manual vertical-scale persistence |
 | Doc Milestone A | Strategy, risk-based methodology & Increment 0 completion consolidation | Complete locally |
 | Doc Milestone B | Consolidate completed parallel research drafts & 1A spec | Consolidated in `docs/research/`, `docs/business/`, `ADR-0005–0008` and `OP-INC-01A` v0.1 with Batch 1 approved |
-| 1A | Common data feed network | Implemented and verified locally. Pending combined independent review. |
-| 1B | Shared technical indicator engine | Implemented and verified locally against [OP-INC-01B](increments/increment-01b-technical-indicator-engine.md) and [the AES](analysis-engine/technical-indicators-v0.1.md). |
+| 1A | Common data feed network | Released and closed in v3.1.0 |
+| 1B | Shared technical indicator engine | Released and closed in v3.1.0 |
 | 2 | Futures calculations | Planned |
 | 3 | Spot calculations | Planned |
 | 4 | Options calculations | Planned |
@@ -104,6 +104,10 @@ Depends on 1A. SRS focus: FR-024, 052–053, 102–104; NFR-002, 011–012. Defi
 Exit gate: validated numerical fixtures/reference outputs, warm-up and missing-data handling, independent UI toggles, shared consumption by later engines; test/build pass.
 
 ## 5. Market calculation increments
+
+### Increment 1C and the account architecture track
+
+[OP-INC-01C v0.2](increments/increment-01c-design-system.md) is approved for local implementation. It covers design tokens, workspace focus and tables, Settings, local personalization, formatting, transparency pages and the Academy and guest access foundations. The [product workstreams](increments/increment-01c-workstreams.md) record the approved batching model. Schedule [account and security architecture](decisions/0011-account-infrastructure-roadmap.md) soon after 1C. Its implementation depends on separate identity, authorization and migration requirements.
 
 | Increment | Scope and deliverable |
 | --- | --- |

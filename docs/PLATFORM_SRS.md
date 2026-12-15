@@ -349,6 +349,8 @@ Refresh frequency does not imply source freshness. Delayed market feeds and clos
 
 **FR-118  [P0]  Primary workspace instances.** Compose independent 1A and 1B workspaces in that order on all applicable existing AssetWorkspace pages, reusing the same workspace components and grid engine. Preserve page-specific catalogues and functions. Each instance has independent geometry, items, chart settings, presentation, transient interactions and chart synchronization. Initially 1B has empty configurable entities. Support an extensible instance model. Additional user-created workspaces are deferred.
 
+The owner-approved [Increment 1C specification](increments/increment-01c-design-system.md) refines these requirements through UX-01–20. UX-01 updates the focused projection and editing conditions under FR-117. UX-17 and UX-18 extend the presentation and template behavior under FR-110, FR-112 and FR-114. The [1C traceability matrix](increments/increment-01c-traceability.md) identifies the applicable FR and NFR for each acceptance check.
+
 ## 4. Non-functional requirements
 
 **NFR-001  [P0]  Freshness.** Set configurable maximum observation age by metric and distinguish retrieval cadence from underlying latency.

@@ -16,6 +16,8 @@ Analytical capabilities are designed around actual trader questions and workflow
 
 ## Analytical reliability objectives
 
+[Increment 1C](../increments/increment-01c-design-system.md) establishes an Academy entry, public product and methodology information, and a local guest experience. Online identity, institutional data services and commercial features remain in their respective planning tracks. The [workstream register](../increments/increment-01c-workstreams.md) links those dependencies to verification gates.
+
 Distinguish feature maturity explicitly across **Experimental**, **Technically verified**, **Financially validated**, **Analytically validated**, and **Production-ready** (`CR-019`). Experimental financial functionality must never be presented as validated analytical intelligence.
 
 Use deterministic calculations with independently checked formulas. Publish timestamped evidence, provenance, versions, limitations, confirmations and invalidations for conditional scenarios. Preserve both successful and unsuccessful forecasts. Where statistical confidence is claimed, assess probability calibration. Use out-of-sample, walk-forward and forward paper evaluation. Prevent look-ahead bias and overfitting, and include realistic transaction costs when evaluating trading outcomes. Avoid promises of guaranteed profitable predictions. Require reviewed evidence before commercial claims.

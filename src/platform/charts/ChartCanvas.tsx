@@ -1,8 +1,12 @@
-import { useEffect, useRef } from 'react';
+import { useT } from '../i18n';
+import { useEffect, useMemo, useRef } from 'react';
 import type { RefObject } from 'react';
 import { AreaSeries, CandlestickSeries, ColorType, createChart, CrosshairMode, HistogramSeries, LineSeries, LineStyle, PriceScaleMode, TickMarkType } from 'lightweight-charts';
 import type { IChartApi, IRange, ISeriesApi, MouseEventParams, SeriesType, Time, UTCTimestamp } from 'lightweight-charts';
-import { displayDate } from '../demo';
+import { makeDisplayTime } from '../displayTime';
+import { usePreferences } from '../PreferencesProvider';
+import { chartNumberFormat, indicatorUnit, makeFinancialFormat, metricUnit } from '../financialFormat';
+import type { FinancialUnit } from '../financialFormat';
 import { presentationFeed } from '../presentationFeed';
 import type { DisplaySample } from '../presentationFeed';
 import { makeIndicator } from '../chartConfig';
@@ -42,10 +46,11 @@ function drawConnectedSamples(samples: readonly DisplaySample[],
 function themeColors(container: HTMLElement) {
   const style = getComputedStyle(container);
   const token = (name: string) => style.getPropertyValue('--op-' + name).trim();
+  const grid = style.borderTopColor && style.borderTopColor !== style.color ? style.borderTopColor : token('chart-grid-resolved');
   return {
     background: style.backgroundColor,
     text: style.color,
-    grid: token('chart-grid-resolved'),
+    grid: grid || token('chart-grid-resolved'),
     bull: token('bull'), bear: token('bear'),
     colors: Object.fromEntries(['Blue', 'Green', 'Red', 'Amber', 'Violet', 'Teal'].map(color =>
       [color, token('series-' + color.toLowerCase())])) as Record<ChartColor, string>,
@@ -56,9 +61,18 @@ export function ChartCanvas({ metric, config, mode, compact, sync, syncRange, sy
   metric: Metric; config: ChartConfig; mode: DataMode; compact: boolean; sync: ChartSync; syncRange: boolean; syncCrosshair: boolean;
   origin: string; appearance: string; scope: string; fitAction: RefObject<(() => void) | undefined>;
 }) {
+  const t = useT(); const defaultLevel = useRef(t('Level')); defaultLevel.current = t('Level');
   const canvas = useRef<HTMLDivElement>(null);
-  const active = useRef<{ chart: IChartApi; lastBar: number } | null>(null);
+  const active = useRef<{
+    chart: IChartApi;
+    lastBar: number;
+    formats: Map<ISeriesApi<SeriesType, Time>, FinancialUnit>;
+    themeUpdaters: ((palette: ReturnType<typeof themeColors>) => void)[];
+  } | null>(null);
   const captureView = useRef<() => void>(undefined);
+  const { preferences: { appearance: skin, general } } = usePreferences();
+  const dates = useMemo(() => makeDisplayTime(general), [general.region, general.timezone]);
+  const financial = useMemo(() => makeFinancialFormat(general), [general.region, general.numberStyle]);
 
   useEffect(() => {
     const container = canvas.current;
@@ -76,7 +90,7 @@ export function ChartCanvas({ metric, config, mode, compact, sync, syncRange, sy
       autoSize: true,
       layout: {
         background: { type: ColorType.Solid, color: palette.background },
-        textColor: palette.text, fontFamily: 'Inter Variable, system-ui, sans-serif', fontSize: compact ? 10 : 11,
+        textColor: palette.text, fontFamily: 'Inter Variable, system-ui, sans-serif', fontSize: 12,
         attributionLogo: true,
         panes: { separatorColor: palette.grid, separatorHoverColor: palette.colors.Blue, enableResize: false },
       },
@@ -88,44 +102,71 @@ export function ChartCanvas({ metric, config, mode, compact, sync, syncRange, sy
         borderColor: palette.grid,
         minBarSpacing: 1,
         lockVisibleTimeRangeOnResize: true,
-        tickMarkFormatter: (time: Time, type: TickMarkType) => displayDate(Number(time) * 1000, type === TickMarkType.Time ? 'time' : 'date'),
       },
-      localization: { timeFormatter: (time: Time) => displayDate(Number(time) * 1000) + ' IST' },
     });
-    active.current = { chart, lastBar: samples.length - 1 };
+    const formats = new Map<ISeriesApi<SeriesType, Time>, FinancialUnit>();
+    const themeUpdaters: ((palette: ReturnType<typeof themeColors>) => void)[] = [];
+    active.current = { chart, lastBar: samples.length - 1, formats, themeUpdaters };
+    function track<T extends SeriesType>(series: ISeriesApi<T, Time>, unit = metricUnit(metric)) {
+      formats.set(series as ISeriesApi<SeriesType, Time>, unit);
+      return series;
+    }
     workspaceMark('chart-mounted');
-    const precision = metric.id === 'eth-btc' ? 5 : metric.id === 'funding' ? 4 : 2;
-    const priceFormat = { type: 'price' as const, precision, minMove: 10 ** -precision };
     let primary: ISeriesApi<SeriesType, Time>;
     if (study) {
       const first = channels[0];
       const color = palette.colors[study.color];
       primary = drawConnectedSamples(first.values, main => {
         const options = { title: main ? first.name : '', lastValueVisible: main, priceLineVisible: main };
-        return config.type === 'area'
-          ? chart.addSeries(AreaSeries, { ...options, lineColor: color, topColor: palette.grid, bottomColor: palette.grid })
-          : chart.addSeries(LineSeries, { ...options, color, lineWidth: 2 });
+        if (config.type === 'area') {
+          const series = track(chart.addSeries(AreaSeries, { ...options, lineColor: color, topColor: palette.grid, bottomColor: palette.grid }));
+          themeUpdaters.push(next => series.applyOptions({ lineColor: next.colors[study.color], topColor: next.grid, bottomColor: next.grid }));
+          return series;
+        }
+        const series = track(chart.addSeries(LineSeries, { ...options, color, lineWidth: 2 }));
+        themeUpdaters.push(next => series.applyOptions({ color: next.colors[study.color] }));
+        return series;
       });
       for (const [index, line] of channels.slice(1).entries()) {
-        const options = { title: line.name, color: index === 0 ? palette.colors.Amber : palette.colors.Teal, priceLineVisible: false };
-        if (line.name === 'Histogram') chart.addSeries(HistogramSeries, options).setData(line.values.map(plotSample));
-        else drawConnectedSamples(line.values, main => chart.addSeries(LineSeries, { ...options, title: main ? line.name : '',
-          lastValueVisible: main }));
+        const pick = (next: ReturnType<typeof themeColors>) => index === 0 ? next.colors.Amber : next.colors.Teal;
+        const options = { title: line.name, color: pick(palette), priceLineVisible: false };
+        if (line.name === 'Histogram') {
+          const series = track(chart.addSeries(HistogramSeries, options));
+          series.setData(line.values.map(plotSample));
+          themeUpdaters.push(next => series.applyOptions({ color: pick(next) }));
+        } else {
+          drawConnectedSamples(line.values, main => {
+            const series = track(chart.addSeries(LineSeries, { ...options, title: main ? line.name : '', lastValueVisible: main }));
+            themeUpdaters.push(next => series.applyOptions({ color: pick(next) }));
+            return series;
+          });
+        }
       }
     } else if (config.type === 'candlestick' && candles.length) {
       const candle = chart.addSeries(CandlestickSeries, {
         upColor: palette.bull, downColor: palette.bear, borderVisible: false,
-        wickUpColor: palette.bull, wickDownColor: palette.bear, priceFormat,
+        wickUpColor: palette.bull, wickDownColor: palette.bear,
       });
       candle.setData(candles.map(item => ({ ...item, time: utc(item.time) })));
+      themeUpdaters.push(next => candle.applyOptions({
+        upColor: next.bull, downColor: next.bear, wickUpColor: next.bull, wickDownColor: next.bear,
+      }));
       primary = candle;
+      track(candle);
     } else {
-      const options = { lineWidth: 2 as const, priceFormat };
+      const options = { lineWidth: 2 as const };
       primary = drawConnectedSamples(rawSamples, main => {
         const style = { ...options, lastValueVisible: main, priceLineVisible: main };
-        return config.type === 'area' ? chart.addSeries(AreaSeries, {
-          ...style, lineColor: palette.colors.Blue, topColor: palette.grid, bottomColor: palette.grid,
-        }) : chart.addSeries(LineSeries, { ...style, color: palette.colors.Blue });
+        if (config.type === 'area') {
+          const series = track(chart.addSeries(AreaSeries, {
+            ...style, lineColor: palette.colors.Blue, topColor: palette.grid, bottomColor: palette.grid,
+          }));
+          themeUpdaters.push(next => series.applyOptions({ lineColor: next.colors.Blue, topColor: next.grid, bottomColor: next.grid }));
+          return series;
+        }
+        const series = track(chart.addSeries(LineSeries, { ...style, color: palette.colors.Blue }));
+        themeUpdaters.push(next => series.applyOptions({ color: next.colors.Blue }));
+        return series;
       });
     }
 
@@ -134,20 +175,27 @@ export function ChartCanvas({ metric, config, mode, compact, sync, syncRange, sy
         const display = presentationFeed.overlay(mode, config.timeframe, overlay);
         if (display.reason) return;
         for (const channel of display.channels) {
-          drawConnectedSamples(channel.values, main => chart.addSeries(LineSeries, {
-            color: palette.colors[overlay.color], title: main ? channel.name : '', lastValueVisible: false,
-            priceLineVisible: false, lineWidth: 1,
-          }));
+          drawConnectedSamples(channel.values, main => {
+            const series = chart.addSeries(LineSeries, {
+              color: palette.colors[overlay.color], title: main ? channel.name : '', lastValueVisible: false,
+              priceLineVisible: false, lineWidth: 1,
+            });
+            themeUpdaters.push(next => series.applyOptions({ color: next.colors[overlay.color] }));
+            return series;
+          });
         }
       });
     }
 
-    config.levels.forEach(level => primary.createPriceLine({
-      price: level.price, title: level.label || 'Level', color: palette.colors.Amber, lineStyle: LineStyle.Dashed, lineWidth: 1,
-    }));
+    config.levels.forEach(level => {
+      const line = primary.createPriceLine({
+        price: level.price, title: level.label || defaultLevel.current, color: palette.colors.Amber, lineStyle: LineStyle.Dashed, lineWidth: 1,
+      });
+      themeUpdaters.push(next => line.applyOptions({ color: next.colors.Amber }));
+    });
 
     if (!compact) {
-      const directions = new Map(candles.map(candle => [candle.time, candle.close >= candle.open ? palette.bull : palette.bear]));
+      const candleUp = new Map(candles.map(candle => [candle.time, candle.close >= candle.open]));
       chart.panes()[0].setStretchFactor(3);
       for (const item of config.indicators) {
         if (!item.visible) continue;
@@ -157,16 +205,32 @@ export function ChartCanvas({ metric, config, mode, compact, sync, syncRange, sy
         const paneIndex = pane.paneIndex();
         pane.setStretchFactor(paneWeight[item.height]);
         display.channels.forEach((line, index) => {
-          const color = index === 0 ? palette.colors[item.color] : index === 1 ? palette.bear : palette.colors.Amber;
-          const options = { title: line.name, priceLineVisible: false, priceFormat: { type: 'volume' as const } };
+          const pick = (next: ReturnType<typeof themeColors>) =>
+            index === 0 ? next.colors[item.color] : index === 1 ? next.bear : next.colors.Amber;
+          const color = pick(palette);
+          const options = { title: line.name, priceLineVisible: false };
+          const unit = indicatorUnit(item.id);
           if (item.id === 'Volume' || line.name === 'Histogram') {
-            chart.addSeries(HistogramSeries, { ...options, color }, paneIndex).setData(line.values.map(value => {
-              const point = plotSample(value);
-              return item.id === 'Volume' ? { ...point, color: directions.get(point.time) } : point;
-            }));
+            const series = track(chart.addSeries(HistogramSeries, { ...options, color }, paneIndex), unit);
+            const points = line.values.map(plotSample);
+            if (item.id === 'Volume') {
+              const applyVolume = (next: ReturnType<typeof themeColors>) => series.setData(points.map(point => ({
+                ...point,
+                color: candleUp.has(point.time) ? (candleUp.get(point.time) ? next.bull : next.bear) : undefined,
+              })));
+              applyVolume(palette);
+              themeUpdaters.push(applyVolume);
+            } else {
+              series.setData(points);
+              themeUpdaters.push(next => series.applyOptions({ color: pick(next) }));
+            }
           } else {
-            drawConnectedSamples(line.values, main => chart.addSeries(LineSeries, { ...options, color,
-              title: main ? line.name : '', lastValueVisible: main, lineWidth: 1 }, paneIndex));
+            drawConnectedSamples(line.values, main => {
+              const series = track(chart.addSeries(LineSeries, { ...options, color,
+                title: main ? line.name : '', lastValueVisible: main, lineWidth: 1 }, paneIndex), unit);
+              themeUpdaters.push(next => series.applyOptions({ color: pick(next) }));
+              return series;
+            });
           }
         });
       }
@@ -308,15 +372,38 @@ export function ChartCanvas({ metric, config, mode, compact, sync, syncRange, sy
       captureView.current = undefined;
       fitAction.current = undefined;
     };
-  }, [appearance, compact, config, fitAction, metric, mode, origin, scope, sync, syncRange, syncCrosshair]);
+  }, [compact, config, fitAction, metric, mode, origin, scope, sync, syncRange, syncCrosshair]);
+
+  useEffect(() => {
+    const view = active.current;
+    const container = canvas.current;
+    if (!view || !container) return;
+    const palette = themeColors(container);
+    const style = getComputedStyle(container);
+    view.chart.applyOptions({
+      layout: {
+        background: { type: ColorType.Solid, color: palette.background },
+        textColor: palette.text, fontFamily: style.fontFamily, fontSize: skin.chart * skin.scale / 100,
+        panes: { separatorColor: palette.grid, separatorHoverColor: palette.colors.Blue, enableResize: false },
+      },
+      localization: { locale: general.region, timeFormatter: (time: Time) => dates.full(Number(time) * 1000) },
+      grid: { vertLines: { visible: config.grid, color: palette.grid }, horzLines: { visible: config.grid, color: palette.grid } },
+      rightPriceScale: { borderColor: palette.grid },
+      timeScale: { borderColor: palette.grid, tickMarkFormatter: (time: Time, type: TickMarkType) =>
+        (type === TickMarkType.Time ? dates.time : dates.date)(Number(time) * 1000) },
+    });
+    for (const [series, unit] of view.formats) series.applyOptions({ priceFormat: chartNumberFormat(financial, unit) });
+    for (const pane of view.chart.panes()) view.chart.priceScale('right', pane.paneIndex()).applyOptions({ borderColor: palette.grid });
+    for (const updateTheme of view.themeUpdaters) updateTheme(palette);
+  }, [appearance, compact, config, dates, financial, general.region, metric, mode, origin, scope, skin, sync, syncRange, syncCrosshair]);
 
   return <>
-    <div className="op-chart-canvas" ref={canvas} role="img" aria-label={metric.title + ' chart, demonstration data'} />
+    <div className="op-chart-canvas" ref={canvas} role="img" aria-label={t('{name} chart, demonstration data', { name: t(metric.title) })} />
     <div className="op-chart-navigation op-actions">
-      <button onClick={() => fitAction.current?.()}>Fit</button>
+      <button onClick={() => fitAction.current?.()}>{t("Fit")}</button>
       {([
         ['Zoom in', 0.72, 0], ['Zoom out', 1.4, 0], ['Pan earlier', 1, -0.25], ['Pan later', 1, 0.25],
-      ] as const).map(([label, factor, shift]) => <button type="button" key={label} aria-label={label} onClick={() => {
+      ] as const).map(([label, factor, shift]) => <button type="button" key={label} aria-label={t(label)} onClick={() => {
         const view = active.current;
         if (!view) return;
         const scale = view.chart.timeScale();

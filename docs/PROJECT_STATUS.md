@@ -1,6 +1,6 @@
 # OptionPilot Project Status
 
-Updated 15 December 2026 for v3.1.0 Stage A. The owner accepted both increments and the independent Go, with both low-priority findings deferred. Stage B requires separate approval. [Stage A record](VERIFICATION.md#v310-stage-a)
+Updated 16 December 2026. Increments 1A and 1B are released in v3.1.0. Increment 1C has passed independent technical **Go** (with `AUD-011–016` resolved) and owner desktop acceptance; **v3.2.0 Stage A** release preparation is authorized on `feature/increment-01c-design-system`. `AUD-010` and `CR-050–054` remain deferred. [Released baseline](VERIFICATION.md#v310-stage-b-production-verification) · [Increment 1C verification](VERIFICATION.md#increment-1c-local-verification)
 
 ## Baseline and current work
 
@@ -26,8 +26,8 @@ Updated 15 December 2026 for v3.1.0 Stage A. The owner accepted both increments 
 | Engineering workflow upgrade | Updated in `DEVELOPMENT_WORKFLOW.md` & `AGENTS.md` | Review workflow updates, change register (`CR-016–028`), and journal. |
 | Dynamic workspace refinement | Released and verified on preview and production | Continue within the accepted Increment 0 limitations (`CR-026` accepted). |
 | Commercial discovery and analytical reliability | Future scope recorded as CR-012–017 | Validate demand, licensing, regulatory classification and reliability evidence before commercialization. See the [business vision](business/BUSINESS_VISION.md), [competitor research](business/COMPETITOR_ANALYSIS.md), [market validation](business/MARKET_VALIDATION.md), and [founder readiness](business/FOUNDER_DEVELOPMENT_AND_FUNDING_READINESS.md). |
-| 1A Common feed | Internal implementation gate passed | [OP-INC-01A v0.1](increments/increment-01a-common-data-feed.md) · [Extended batch checkpoint](VERIFICATION.md#increment-1a-extended-batch-checkpoint) |
-| 1B Technical indicators | Implemented and verified locally | [OP-INC-01B v0.1](increments/increment-01b-technical-indicator-engine.md), [OP-AES-TI v0.1](analysis-engine/technical-indicators-v0.1.md) and all six decisions approved on 14 December. [Combined verification](VERIFICATION.md#increment-1a-and-1b-combined-verification). Independent review and owner acceptance pending. |
+| 1A Common feed | Released and closed in v3.1.0 | [OP-INC-01A v0.1](increments/increment-01a-common-data-feed.md) · [Stage B verification](VERIFICATION.md#v310-stage-b-production-verification) |
+| 1B Technical indicators | Released and closed in v3.1.0 | [OP-INC-01B v0.1](increments/increment-01b-technical-indicator-engine.md) · [OP-AES-TI v0.1](analysis-engine/technical-indicators-v0.1.md) · [Stage B verification](VERIFICATION.md#v310-stage-b-production-verification) |
 | 2–4 Market calculations | Planned | Approve futures, spot and options analysis increment specifications. |
 | 5–6 APIs and persistence | Planned | Approve provider, licensing, infrastructure and recovery choices. |
 | 7+ Integration and remaining features | Planned | Scope subsequent analysis, strategy, reporting, alerts and evaluation increments. |
@@ -56,3 +56,7 @@ Updated 15 December 2026 for v3.1.0 Stage A. The owner accepted both increments 
 - The owner accepted the [Increment 0 limitations and verification conditions](VERIFICATION.md#remaining-limitations-accepted-by-the-owner). Detailed Workspace 2 analytics, advanced mobile and cross-device behaviour, additional user-created workspaces and specialized visualization remain deferred.
 - Exchange quote, fee and contract conventions remain unverified. Demo market values are segregated from manual calculator scenarios.
 - Retain the [v2.0.0 release](https://github.com/gurshaannandrajog/OptionPilot/releases/tag/v2.0.0) and [previous Cloudflare deployment](https://12ba5126.optionpilot-e2c.pages.dev/) as rollback references.
+
+## Increment 1C Stage A preparation
+
+The owner approved `OP-INC-01C` v0.2 on 15 December 2026 and authorized **v3.2.0 Stage A** on 16 December 2026 following desktop acceptance, independent **Go**, and closure of `AUD-011–016` (including final `AUD-012` storage confirmation). `v3.1.0` (`2673d7d3`) remains the live production and rollback baseline until Stage B is separately authorized. Next-batch UI refinements (`CR-050–054`) and bundle optimization remain deferred. [Specification](increments/increment-01c-design-system.md) · [Traceability and checkpoints](increments/increment-01c-traceability.md) · [Accepted limitations](REQUIREMENTS_CHANGE_REGISTER.md#increment-1c-stage-a-acceptance-and-deferred-next-batch-requirements)

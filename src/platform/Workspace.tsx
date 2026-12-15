@@ -1,3 +1,4 @@
+import { controlLabel, useT } from './i18n';
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, PointerEvent, ReactNode } from 'react';
 import { Link } from 'react-router';
@@ -8,12 +9,16 @@ import { ActionButton, EntityHeader, keyboardPlacement, placement, PositionActio
 import { interactiveTarget, targetCell, useGridGesture } from './gridGesture';
 import { GridPreviewLayer } from './GridPreviewLayer';
 import type { GridPreview, Zone } from './gridGesture';
-import { applyRects, bounded, convertTile, fits as fitsTarget, fixedBounds, placeItem, positions, presentations, regions, sameRect, showTile, tileItems, tileMinimum, unitSize } from './grid';
+import { applyRects, bounded, convertTile, fits as fitsTarget, fixedBounds, placeItem, positions, presentationNames, presentations, regions, sameRect, scalarPresentations, showTile, tileItems, tileMinimum, unitSize } from './grid';
 import type { Grid, GridId, Rect, Region, ResizeEdge, Size, Tile } from './grid';
 import { workspaceCatalogue } from './configuration';
 import { addInstance, arrangeItems, changeGridBounds, entityTimeframe, explicitTimeframe, itemTimeframe, resetTimeframeOverrides, snapshotPrimary, validPrimary } from './workspaceState';
 import type { PrimaryConfig, Timeframe, WorkspaceId, WorkspaceTile } from './workspaceState';
-import { chooseSubdivision, innerBounds } from './workspaceGeometry';
+import { chooseSubdivision, focusedPlacement, innerBounds } from './workspaceGeometry';
+import { defaultTable } from './tableSettings';
+import type { TableSettings } from './tableSettings';
+import { WorkspaceTable } from './WorkspaceTable';
+import type { TableReading } from './WorkspaceTable';
 import type { ChartChange, ChartChangeIntent } from './chartConfig';
 import type { ChartSync } from './charts/chartSync';
 import { chartSync } from './charts/chartSync';
@@ -24,6 +29,8 @@ import type { Asset, Metric, WorkspacePage } from './registry';
 import type { DataMode } from './preferences';
 import { defaultChart } from './chartConfig';
 import { useWorkspaceSpace } from './useWorkspaceSpace';
+import { usePreferences } from './PreferencesProvider';
+import { topicForMetric } from './ProductPages';
 
 const labels: Record<GridId, string> = { cards: 'Metric cards', graphs: 'Graphs', markets: 'Markets', information: 'Workspace 2' };
 type Menu = { grid: GridId; id: string };
@@ -33,6 +40,7 @@ type WorkspaceRendering = {
   card: (metric: Metric, timeframe: string) => ReactNode;
   chart: (slot: ChartSlot) => ReactNode;
   details: (metric: Metric, timeframe: string) => ReactNode;
+  reading: (metric: Metric, timeframe: string) => TableReading;
 };
 export type WorkspaceRenderer = (
   config: PrimaryConfig, setChart: (key: string, definitionId: string, change: ChartChange, intent?: ChartChangeIntent) => boolean, scope: string,
@@ -67,7 +75,9 @@ let sessionSuppressed = false;
 
 export function Workspace({ asset, page, mode, render, id: workspaceId, resetRevision = 0,
   config, defaults, informationGrid, onPrimary, onInformation }: WorkspaceProps) {
+  const t = useT();
   const catalogue = useMemo(() => workspaceCatalogue(asset, page), [asset, page]);
+  const { preferences: { general }, reducedMotion } = usePreferences();
   const scope = asset.id + '/' + page.id;
   const sync = useMemo(chartSync, []);
   const current = useRef(config);
@@ -88,7 +98,7 @@ export function Workspace({ asset, page, mode, render, id: workspaceId, resetRev
   const [panelFocus, setPanelFocus] = useState<{ expanded?: string; minimized: string[] }>({ minimized: [] });
   const focusTarget = useRef<string>(undefined);
   const previousReset = useRef(resetRevision);
-  const geometryLocked = !!workspaceId && (config.locked || !!expanded);
+  const geometryLocked = workspaceId ? config.locked : !!informationGrid.locked;
   const { begin, preview, cancel } = useGridGesture();
   const primary = useRef<HTMLDivElement>(null);
   const header = useRef<HTMLElement>(null);
@@ -165,17 +175,14 @@ export function Workspace({ asset, page, mode, render, id: workspaceId, resetRev
   }
 
   function capturePositions(zone: Zone) {
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if (reducedMotion) return;
     moves.current = Array.from(refs[zone].current?.children ?? []).filter((node): node is HTMLElement =>
       node instanceof HTMLElement && !!node.dataset.windowId).map(element => ({ element, previous: element.getBoundingClientRect() }));
   }
 
-  const focusGrid = useMemo(() => expanded
-    ? changeGridBounds(config.grids[expanded], config.outer[expanded], fixedBounds, config.grids[expanded].subdivision)
-    : undefined, [config.grids, config.outer, expanded]);
-  const gridAt = (id: GridId): Grid => id === 'information' ? informationGrid : id === expanded && focusGrid ? focusGrid : config.grids[id];
+  const gridAt = (id: GridId): Grid => id === 'information' ? informationGrid : config.grids[id];
   const boundsFor = (id: Zone, base = config) => id === 'outer' || id === 'information' ? fixedBounds
-    : innerBounds(id === expanded ? fixedBounds : base.outer[id], base.grids[id].subdivision);
+    : innerBounds(base.outer[id], base.grids[id].subdivision);
   const editableGrid = (id: GridId): Grid => id === 'information' ? currentInformation.current : current.current.grids[id];
 
   function outcome(result: UpdateResult, message: string, report = setNotice) {
@@ -194,7 +201,7 @@ export function Workspace({ asset, page, mode, render, id: workspaceId, resetRev
     return outcome(result, message, report);
   }
 
-  function applyInformation(change: (base: Grid) => Grid, message: string, report = setNotice) {
+  function applyInformation(change: (base: Grid) => Grid, message = '', report = setNotice) {
     const base = currentInformation.current;
     const next = change(base);
     cancel();
@@ -204,7 +211,6 @@ export function Workspace({ asset, page, mode, render, id: workspaceId, resetRev
   }
 
   function updateGrid(id: GridId, items: Tile[], message = '', report = setNotice) {
-    if (expanded && id !== 'information') return false;
     if (id === 'information') {
       const accepted = applyInformation(base => ({ ...base, items }), message, report);
       if (accepted) {
@@ -261,14 +267,14 @@ export function Workspace({ asset, page, mode, render, id: workspaceId, resetRev
       const hidden = base.hidden.filter(region => region !== 'graphs');
       const chart = source && base.charts['graphs:' + source.id];
       const charts = chart ? { ...base.charts, ['graphs:' + added.id]: structuredClone(chart) } : base.charts;
-      const items = source ? added.items.map(item => item.id === added.id
-        ? { ...item, timeframeOverride: explicitTimeframe(base, 'graphs', source) } : item) : added.items;
+      const timeframeOverride = source ? explicitTimeframe(base, 'graphs', source)
+        : base.timeframes?.graphs || general.timeframe === 'workspace' ? null : general.timeframe;
+      const items = added.items.map(item => item.id === added.id ? { ...item, timeframeOverride } : item);
       return { ...base, charts, hidden, grids: { ...base.grids, graphs: { ...base.grids.graphs, items } } };
     }, 'Graph added.');
   }
 
   function addChart(id: string) {
-    if (expanded) return false;
     const added = graphAddition(id);
     if (!added) { setNotice('Graphs is full or there is no safe placement.'); return false; }
     return commitGraph(added);
@@ -291,7 +297,7 @@ export function Workspace({ asset, page, mode, render, id: workspaceId, resetRev
       items: grid.items.map(candidate => candidate === item ? { ...item, timeframeOverride } : candidate),
     } } : base.grids;
     return { ...base, grids, charts: { ...base.charts, [key]: chart } };
-  }, '', intent === 'load' || intent === 'reset'), scope, expanded ? undefined : addChart, sync), [config, expanded, render, scope, sync]);
+  }, '', intent === 'load' || intent === 'reset'), scope, addChart, sync), [config, expanded, general.timeframe, render, scope, sync]);
 
   function changeItemPeriod(region: Region, id: string, value: Timeframe | null) {
     setGeometryNotice('');
@@ -313,11 +319,11 @@ export function Workspace({ asset, page, mode, render, id: workspaceId, resetRev
 
   function informationPeriod(tile: Tile, title: string) {
     if (!/flow|news|events|structure|positioning|trend|historical/i.test(title)) return;
-    return <select aria-label={title + ' planned analysis period'} title="Period preference for planned analysis"
+    return <select aria-label={controlLabel(t, title + ' planned analysis period')} title={t("Period preference for planned analysis")}
       value={tile.informationPeriod ?? '1D'} onChange={event => {
         const informationPeriod = event.target.value as Tile['informationPeriod'];
         updateGrid('information', currentInformation.current.items.map(item => item.id === tile.id ? { ...item, informationPeriod } : item));
-      }}><option value="1D">Daily</option><option value="1W">Weekly</option></select>;
+      }}><option value="1D">{t("Daily")}</option><option value="1W">{t("Weekly")}</option></select>;
   }
 
   function loadWorkspace(value: PrimaryConfig, message: string) {
@@ -329,7 +335,6 @@ export function Workspace({ asset, page, mode, render, id: workspaceId, resetRev
   }
 
   function toggleItem(id: GridId, key: string) {
-    if (expanded && id !== 'information') return;
     const items = editableGrid(id).items;
     const existing = items.find(item => item.id === key);
     if (existing?.visible) {
@@ -378,8 +383,8 @@ export function Workspace({ asset, page, mode, render, id: workspaceId, resetRev
   }
 
   function isCurrentGeometry(zone: Zone, base: PrimaryConfig, info: Grid) {
-    return zone === 'information' ? currentInformation.current === info && !panelFocus.expanded
-      : current.current === base && !base.locked && !expanded;
+    return zone === 'information' ? currentInformation.current === info && !info.locked
+      : current.current === base && !base.locked;
   }
 
   function place(zone: Zone, id: string, rect: Rect, operation: Operation, base: PrimaryConfig, info: Grid, report = setNotice) {
@@ -389,7 +394,10 @@ export function Workspace({ asset, page, mode, render, id: workspaceId, resetRev
         if (isCurrentGeometry(zone, base, info)) commit?.();
       }, overflow, bounds);
     if (zone === 'outer') {
-      const next = placeItem(regions.map(region => ({ id: region, rect: base.outer[region] })), id, rect, operation);
+      const otherRegions = regions.filter(region => region !== id);
+      const next = expanded
+        ? focusedPlacement(rect, otherRegions.map(region => base.outer[region]), bounds) && { ...base.outer, [id]: rect }
+        : placeItem(regions.map(region => ({ id: region, rect: base.outer[region] })), id, rect, operation);
       if (!next) return propose();
       const outer = { cards: next.cards, graphs: next.graphs, markets: next.markets };
       const available = refs.outer.current;
@@ -406,12 +414,13 @@ export function Workspace({ asset, page, mode, render, id: workspaceId, resetRev
         const inner = refs[region].current;
         const gap = inner ? getComputedStyle(inner) : undefined;
         const chrome = inner?.parentElement?.querySelector('.op-subhead')?.getBoundingClientRect().height ?? 34;
-        const subdivision = chooseSubdivision(allocation, {
+        const subdivision = expanded ? grid.subdivision : chooseSubdivision(allocation, {
           w: unitWidth * allocation.w + (allocation.w - 1) * horizontalGap - 4,
           h: unitHeight * allocation.h + (allocation.h - 1) * verticalGap - chrome - 2,
         },
         { w: parseFloat(gap?.columnGap ?? '') || 0, h: parseFloat(gap?.rowGap ?? '') || 0 }, grid.subdivision,
         grid.items.filter(item => item.visible && item.chartOnly).map(item => ({ cells: tileMinimum(item), surface: { w: 220, h: 175 } })));
+        if (expanded && grid.items.some(item => placed(item) && !bounded(item.rect, innerBounds(allocation, subdivision)))) return propose();
         grids[region] = changeGridBounds(grid, previous, allocation, subdivision, operation === 'resize');
         overflow += newlyOverflowed(grid.items, grids[region].items);
       }
@@ -426,7 +435,8 @@ export function Workspace({ asset, page, mode, render, id: workspaceId, resetRev
     const items = zone === 'information' ? info.items : base.grids[zone].items;
     const visible = tileItems(items.filter(placed));
     const before = Object.fromEntries(visible.map(item => [item.id, item.rect]));
-    if (zone !== 'information' && operation === 'resize') {
+    const focused = zone === 'information' ? panelFocus.expanded === id : expanded === zone;
+    if (!focused && zone !== 'information' && operation === 'resize') {
       const currentItems = base.grids[zone].items;
       let arranged = arrangeItems(currentItems, bounds, { id, rect }, 'compact');
       if (!arranged) return propose();
@@ -448,7 +458,11 @@ export function Workspace({ asset, page, mode, render, id: workspaceId, resetRev
         }
       }, overflow);
     }
-    const next = placeItem(visible, id, rect, operation, bounds);
+    const item = items.find(tile => tile.id === id);
+    const next = focused
+      ? item && focusedPlacement(rect, visible.filter(tile => tile.id !== id).map(tile => tile.rect), bounds, tileMinimum(item))
+        ? { ...before, [id]: rect } : undefined
+      : placeItem(visible, id, rect, operation, bounds);
     return propose(next, before, () => {
       if (!next || !Object.entries(next).some(([key, value]) => !sameRect(before[key], value))) return;
       capturePositions(zone);
@@ -505,7 +519,8 @@ export function Workspace({ asset, page, mode, render, id: workspaceId, resetRev
     const owner = event.currentTarget.closest<HTMLElement>('[data-window-id]');
     const latestGrid = editableGrid(zone);
     const latest = latestGrid.items.find(item => item.id === tile.id);
-    if (!grid || !owner || !isCurrentGeometry(zone, base, info) || latestGrid.presentation !== gridAt(zone).presentation
+    if (!grid || !owner || (zone === 'information' && panelFocus.expanded)
+      || !isCurrentGeometry(zone, base, info) || latestGrid.presentation !== gridAt(zone).presentation
       || !latest?.visible || !sameRect(latest.rect, tile.rect) || latest.chartOnly !== tile.chartOnly
       || (latestGrid.presentation === 'grid' && !placed(latest))
       || (!edge && chart && !(event.target instanceof Element && event.target.closest('.op-tile-title')))) return;
@@ -535,7 +550,7 @@ export function Workspace({ asset, page, mode, render, id: workspaceId, resetRev
     const base = current.current, info = currentInformation.current;
     const grid = outer.current;
     const owner = event.currentTarget.closest<HTMLElement>('[data-window-id]');
-    if (!grid || !owner || !fitted || !isCurrentGeometry('outer', base, info)
+    if (!grid || !owner || expanded || !fitted || !isCurrentGeometry('outer', base, info)
       || base.hidden.includes(id) || !sameRect(base.outer[id], config.outer[id])) return;
     begin(event, {
       grid, owner, edge, bounds: fixedBounds, rect: base.outer[id], minimum: unitSize, label: labels[id], reject,
@@ -544,6 +559,7 @@ export function Workspace({ asset, page, mode, render, id: workspaceId, resetRev
   }
 
   function visibility(id: Region) {
+    if (id === expanded) changeFocus(id, 'restore');
     if (!apply(base => ({ ...base, hidden: base.hidden.includes(id) ? base.hidden.filter(value => value !== id) : [...base.hidden, id] }))) return;
     if (expanded === id || minimized.includes(id)) changeFocus(id, 'restore');
   }
@@ -580,10 +596,29 @@ export function Workspace({ asset, page, mode, render, id: workspaceId, resetRev
     const items = grid.items.filter(tile => (presentation === 'grid' ? placed(tile) : tile.visible)
       && (id !== 'information' || (!panelFocus.minimized.includes(tile.id) && (!panelExpanded || panelExpanded === tile.id))));
     if (grid.presentation === 'grid') items.sort((a, b) => a.rect.y - b.rect.y || a.rect.x - b.rect.x);
-    const canResize = (id === 'information' ? !panelExpanded : !geometryLocked) && presentation === 'grid';
+    const canResize = !geometryLocked && !panelExpanded && presentation === 'grid';
     const bounds = boundsFor(id);
+    const focused = expanded === id || !!panelExpanded;
+    const spanTotal = items.reduce((sum, tile) => sum + tile.rect.w, 0);
+    if (presentation === 'table') {
+      const change = (table: TableSettings) => id === 'information' ? applyInformation(base => ({ ...base, table }))
+        : apply(base => ({ ...base, grids: { ...base.grids, [id]: { ...base.grids[id], table } } }));
+      return <div className="op-inner op-table-area">
+        {items.length ? <WorkspaceTable name={labels[id]} settings={grid.table ?? defaultTable} change={change} rows={items.map(tile => {
+          const metric = catalogue[id].find(entry => entry.id === definition(tile))!;
+          const timeframe = id === 'information' ? defaultPeriod : itemTimeframe(config, id, tile as WorkspaceTile, defaultPeriod);
+          const reading = id === 'information' ? {
+            raw: null, value: 'Unavailable', exact: 'Unavailable', unit: '', change: '', source: '', status: 'Planned analysis', time: '',
+          } : content.reading(metric, timeframe);
+          return { ...reading, id: tile.id, name: metric.title, actions: () => openItemMenu(id, tile.id),
+            inspect: id === 'information' ? undefined : () => tile.chartOnly
+              ? setRetainedChart({ region: id, item: tile as WorkspaceTile }) : setDetail({ metric, timeframe }) };
+        })} /> : <div className="op-no-items"><button onClick={() => openCatalogue(id)}><Plus size={15} /> {t("Add items")}</button></div>}
+      </div>;
+    }
     return <div className={'op-inner op-' + presentation} data-columns={bounds.w} data-rows={bounds.h}
-      style={{ '--op-columns': bounds.w, '--op-rows': bounds.h } as CSSProperties} ref={refs[id]}>
+      data-focused={focused || undefined}
+      style={{ '--op-columns': bounds.w, '--op-rows': bounds.h, '--op-track-gaps': Math.max(0, items.length - 1) } as CSSProperties} ref={refs[id]}>
       {items.map(tile => {
         const metric: Metric = catalogue[id].find(entry => entry.id === definition(tile))!;
         const chart = id === 'graphs' || tile.chartOnly;
@@ -594,7 +629,8 @@ export function Workspace({ asset, page, mode, render, id: workspaceId, resetRev
         const chartKey = id + ':' + tile.id;
         return <article key={tile.id} className={'op-tile' + (chart ? ' op-tile-chart' : '') + (tile.chartOnly ? ' op-converted-chart' : '')}
           data-window-id={tile.id} data-window-zone={id} data-drag-surface={!geometryLocked && !chart ? 'card' : undefined}
-          style={placement(panelExpanded ? { x: 0, y: 0, ...fixedBounds } : tile.rect)} tabIndex={0} aria-label={metric.title}
+          style={{ ...placement(panelExpanded ? { x: 0, y: 0, ...fixedBounds } : tile.rect),
+            '--op-proportion': tile.rect.w / spanTotal, '--op-row-weight': tile.rect.h } as CSSProperties} tabIndex={0} aria-label={t(metric.title)}
           aria-describedby={!geometryLocked ? shortcuts : undefined}
           onPointerDown={event => startTile(event, id, tile, chart)}
           onClick={event => { if (linkedDetail && !interactiveTarget(event.target)) inspect(); }}
@@ -605,7 +641,7 @@ export function Workspace({ asset, page, mode, render, id: workspaceId, resetRev
               else openMenu();
             }
             const latestGrid = editableGrid(id);
-            const enabled = id === 'information' ? !panelExpanded : !current.current.locked && !expanded;
+            const enabled = !geometryLocked && !panelExpanded;
             if (enabled && event.target === event.currentTarget && latestGrid.presentation !== 'grid' && !event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey) {
               const step = event.key === (latestGrid.presentation === 'list' ? 'ArrowUp' : 'ArrowLeft') ? -1
                 : event.key === (latestGrid.presentation === 'list' ? 'ArrowDown' : 'ArrowRight') ? 1 : 0;
@@ -629,36 +665,40 @@ export function Workspace({ asset, page, mode, render, id: workspaceId, resetRev
           }}>
           <div className="op-tile-content">
             {id === 'information' ? <EntityHeader title={metric.title} settings={openMenu}
-              data-drag-surface={panelExpanded ? undefined : 'header'} period={informationPeriod(tile, metric.title)}
+              data-drag-surface={panelExpanded || geometryLocked ? undefined : 'header'} period={informationPeriod(tile, metric.title)}
               maximize={<ActionButton label={(panelExpanded ? 'Restore ' : 'Maximize ') + metric.title}
                 focusAction={(panelExpanded ? 'panel-restore:' : 'panel-maximize:') + tile.id}
                 onClick={() => changePanelFocus(tile.id, panelExpanded ? 'restore' : 'maximize')}>{panelExpanded ? <Minimize2 size={14} /> : <Maximize2 size={14} />}</ActionButton>}
               minimize={<ActionButton label={'Minimize ' + metric.title} onClick={() => changePanelFocus(tile.id, 'minimize')}><Minus size={14} /></ActionButton>}
               hide={<ActionButton label={'Hide ' + metric.title} onClick={() => panelVisibility(tile.id)}><EyeOff size={14} /></ActionButton>} />
               : <div className="op-tile-title" data-drag-surface={!geometryLocked ? 'header' : undefined}>
-              <h3 title={metric.title}>{metric.title}</h3>
+              <h3 title={t(metric.title)}>{t(metric.title)}</h3>
               <div className="op-item-actions"><ActionButton label={'Actions for ' + metric.title} onClick={openMenu}><Ellipsis size={14} /></ActionButton></div>
             </div>}
             {chart ? content.chart({ metric, chartKey, size: tile.rect, converted: tile.chartOnly,
               timeframe: period, settings: openMenu,
               ...(id !== 'information' && { periodOverride: explicitTimeframe(config, id, tile as WorkspaceTile),
                 changePeriod: (value: Timeframe | null) => changeItemPeriod(id, tile.id, value) }) })
-              : id === 'information' ? <p>Planned analysis</p> : content.card(metric, period)}
+              : id === 'information' ? <p>{t("Planned analysis")}</p> : content.card(metric, period)}
           </div>
           {canResize && <ResizeHandles start={(event, edge) => startTile(event, id, tile, chart, edge)} />}
         </article>;
       })}
-      {!items.length && <div className="op-no-items"><button disabled={!!expanded} onClick={() => openCatalogue(id)}><Plus size={15} /> Add {id === 'information' ? 'panels' : labels[id].toLowerCase()}</button></div>}
+      {!items.length && <div className="op-no-items"><button onClick={() => openCatalogue(id)}><Plus size={15} /> {t('Add {name}', { name: t(id === 'information' ? 'Information panels' : labels[id]) })}</button></div>}
     </div>;
   }
 
   const activeMenu = menu && gridAt(menu.grid).items.find(tile => tile.id === menu.id);
   const menuMetric: Metric | undefined = menu && activeMenu ? catalogue[menu.grid].find(metric => metric.id === definition(activeMenu)) : undefined;
+  const tableOrder = menu && gridAt(menu.grid).presentation === 'table'
+    ? gridAt(menu.grid).items.filter(tile => tile.visible && (menu.grid !== 'information' || !panelFocus.minimized.includes(tile.id)))
+    : undefined;
+  const tableIndex = tableOrder && menu ? tableOrder.findIndex(tile => tile.id === menu.id) : -1;
 
   return <>
-    {workspaceId && <div className="op-primary" ref={primary} data-fitted={fitted} data-workspace-id={workspaceId}>
+    {workspaceId && <div className="op-primary" ref={primary} data-fitted={fitted} data-workspace-id={workspaceId} data-focus-mode={expanded || undefined}>
       <header className="op-section-title" ref={header} tabIndex={-1}>
-        <h2>Workspace {workspaceId.toUpperCase()}</h2>
+        <h2>{t('Workspace {id}', { id: workspaceId.toUpperCase() })}</h2>
         <div className="op-actions">
           <ActionButton label="Workspace layout settings" onClick={() => { setNotice(''); setLayoutSettings(true); }}><LayoutGrid size={16} /></ActionButton>
           <ActionButton label={config.locked ? 'Unlock layout' : 'Lock layout'} pressed={config.locked} onClick={() => apply(base => ({ ...base, locked: !base.locked }))}>{config.locked ? <Lock size={16} /> : <Unlock size={16} />}</ActionButton>
@@ -667,28 +707,28 @@ export function Workspace({ asset, page, mode, render, id: workspaceId, resetRev
             load={value => loadWorkspace(value, 'Workspace template loaded.')}
             reset={() => loadWorkspace(defaults, 'Workspace restored to defaults.')} resetControl={requestTemplateReset} />
           {minimized.map(region => <button key={region} type="button" data-focus-action={'restore:' + region}
-            aria-label={'Restore ' + labels[region].toLowerCase()} onClick={() => changeFocus(region, 'restore')}>{labels[region]}</button>)}
+            aria-label={controlLabel(t, 'Restore ' + labels[region].toLowerCase())} onClick={() => changeFocus(region, 'restore')}>{t(labels[region])}</button>)}
         </div>
       </header>
       <div className="op-workspace-meta" ref={meta}>
-        <span>{asset.symbols[1]} <span aria-hidden="true">·</span> {mode === 'demo' ? 'Demo data' : 'Empty data mode'}</span>
-        {workspaceId === '1a' && page.calculator && <a href="#calculator-top" onClick={event => { event.preventDefault(); document.getElementById('calculator-top')?.focus(); }}>Open calculator</a>}
-        <span role="status" aria-atomic="true">{notice}</span>
+        <span>{asset.symbols[1]} <span aria-hidden="true">·</span> {t(mode === 'demo' ? 'Demo data' : 'Empty data mode')}</span>
+        {workspaceId === '1a' && page.calculator && <a href="#calculator-top" onClick={event => { event.preventDefault(); document.getElementById('calculator-top')?.focus(); }}>{t("Open calculator")}</a>}
+        <span role="status" aria-atomic="true">{notice && t(notice)}</span>
       </div>
-      <p id={shortcuts} className="op-visually-hidden">Use arrow keys to move. Hold Shift to resize the right or bottom edge. Hold Shift and Alt for the left or top edge. Press Shift F10 for actions.</p>
+      <p id={shortcuts} className="op-visually-hidden">{t("Use arrow keys to move. Hold Shift to resize the right or bottom edge. Hold Shift and Alt for the left or top edge. Press Shift F10 for actions.")}</p>
       <div className={'op-outer' + (expanded ? ' op-region-expanded' : '')} ref={outer}>
         {regions.map(id => !config.hidden.includes(id) && !minimized.includes(id) && (!expanded || expanded === id) &&
-          <section className="op-region" aria-label={labels[id]} key={id} data-window-id={id} data-window-zone="outer"
+          <section className="op-region" aria-label={t(labels[id])} key={id} data-window-id={id} data-window-zone="outer"
             style={expanded ? {} : placement(config.outer[id])}>
               <EntityHeader title={labels[id]} settings={() => openEntitySettings(id)} period={sharedPeriod(id)}
-                search={<ActionButton label={'Search ' + labels[id].toLowerCase()} disabled={!!expanded} onClick={() => openCatalogue(id)}><Search size={14} /></ActionButton>}
+                search={<ActionButton label={'Search ' + labels[id].toLowerCase()} onClick={() => openCatalogue(id)}><Search size={14} /></ActionButton>}
                 maximize={<ActionButton label={(expanded ? 'Restore ' : 'Maximize ') + labels[id].toLowerCase()}
                   focusAction={(expanded ? 'restore:' : 'maximize:') + id}
                   onClick={() => changeFocus(id, expanded ? 'restore' : 'maximize')}>{expanded ? <Minimize2 size={14} /> : <Maximize2 size={14} />}</ActionButton>}
                 minimize={<ActionButton label={'Minimize ' + labels[id].toLowerCase()} onClick={() => changeFocus(id, 'minimize')}><Minus size={14} /></ActionButton>}
                 hide={<ActionButton label={'Hide ' + labels[id].toLowerCase()} onClick={() => visibility(id)}><EyeOff size={14} /></ActionButton>}
-                tabIndex={0} data-drag-surface={fitted && !geometryLocked ? 'header' : undefined}
-              aria-describedby={fitted && !geometryLocked ? shortcuts : undefined}
+                tabIndex={0} data-drag-surface={fitted && !geometryLocked && !expanded ? 'header' : undefined}
+              aria-describedby={fitted && !geometryLocked && !expanded ? shortcuts : undefined}
               onPointerDown={event => startOuter(event, id)}
               onKeyDown={event => {
                 if (event.target === event.currentTarget && event.shiftKey && event.key === 'F10') {
@@ -703,24 +743,26 @@ export function Workspace({ asset, page, mode, render, id: workspaceId, resetRev
               }} />
             {gridBody(id)}
             {config.grids[id].items.some(item => item.overflow) && <button type="button" className="op-overflow-link" onClick={() => setRetained(id)}>
-              {config.grids[id].items.filter(item => item.overflow).length} in overflow
+              {t('{count} in overflow', { count: config.grids[id].items.filter(item => item.overflow).length })}
             </button>}
-            {fitted && !geometryLocked && <ResizeHandles start={(event, edge) => startOuter(event, id, edge)} />}
+            {fitted && !geometryLocked && !expanded && <ResizeHandles start={(event, edge) => startOuter(event, id, edge)} />}
           </section>)}
-        {config.hidden.length === regions.length && <button className="op-restore" onClick={() => apply(base => ({ ...base, hidden: [] }))}>Show workspace sections</button>}
+        {config.hidden.length === regions.length && <button className="op-restore" onClick={() => apply(base => ({ ...base, hidden: [] }))}>{t("Show workspace sections")}</button>}
       </div>
     </div>}
-    {!workspaceId && <section className="op-information" aria-label="Workspace 2">
-      <header className="op-section-title"><h2>Workspace 2</h2><div className="op-actions">
+    {!workspaceId && <section className="op-information" aria-label={t("Workspace 2")} data-focus-mode={panelFocus.expanded || undefined}>
+      <header className="op-section-title"><h2>{t("Workspace 2")}</h2><div className="op-actions">
         <ActionButton label="Search information panels" onClick={() => openCatalogue('information')}><Search size={16} /></ActionButton>
+        <ActionButton label={geometryLocked ? 'Unlock layout' : 'Lock layout'} pressed={geometryLocked}
+          onClick={() => applyInformation(base => ({ ...base, locked: !base.locked }))}>{geometryLocked ? <Lock size={16} /> : <Unlock size={16} />}</ActionButton>
         {panelFocus.minimized.filter(id => informationGrid.items.some(item => item.id === id && item.visible)).map(id =>
           <button key={id} type="button" data-focus-action={'panel-restore:' + id}
-            aria-label={'Restore ' + label('information', id)} onClick={() => changePanelFocus(id, 'restore')}>{label('information', id)}</button>)}
-        <label>Presentation <select aria-label="Workspace 2 presentation" value={informationGrid.presentation} onChange={event => {
+            aria-label={controlLabel(t, 'Restore ' + label('information', id))} onClick={() => changePanelFocus(id, 'restore')}>{t(label('information', id))}</button>)}
+        <label>{t("Presentation")} <select aria-label={t("Workspace 2 presentation")} value={informationGrid.presentation} onChange={event => {
           applyInformation(base => ({ ...base, presentation: event.target.value as Grid['presentation'] }), 'Presentation updated.');
-        }}>{presentations.map((value, index) => <option key={value} value={value}>{['Grid', 'Vertical list', 'Horizontal strip'][index]}</option>)}</select></label>
+        }}>{scalarPresentations.map(value => <option key={value} value={value}>{t(presentationNames[value])}</option>)}</select></label>
       </div></header>
-      {notice && <p role="status">{notice}</p>}
+      {notice && <p role="status">{t(notice)}</p>}
       {gridBody('information')}
     </section>}
     <GridPreviewLayer store={preview} grids={refs}
@@ -728,37 +770,37 @@ export function Workspace({ asset, page, mode, render, id: workspaceId, resetRev
     {layoutSettings && <Modal title="Workspace layout" close={() => setLayoutSettings(false)}>
       <div className="op-layout-settings">
         <div className="op-actions">{regions.map(id => <button key={id} onClick={() => visibility(id)} aria-pressed={!config.hidden.includes(id)}>
-          {config.hidden.includes(id) ? <EyeOff size={14} /> : <Eye size={14} />}{labels[id]}
+          {config.hidden.includes(id) ? <EyeOff size={14} /> : <Eye size={14} />}{t(labels[id])}
         </button>)}</div>
         <div className="op-actions">
-          <label><input type="checkbox" checked={config.syncRange} onChange={event => apply(base => ({ ...base, syncRange: event.target.checked }))} /> Sync chart ranges</label>
-          <label><input type="checkbox" checked={config.syncCrosshair} onChange={event => apply(base => ({ ...base, syncCrosshair: event.target.checked }))} /> Sync crosshairs</label>
+          <label><input type="checkbox" checked={config.syncRange} onChange={event => apply(base => ({ ...base, syncRange: event.target.checked }))} /> {t("Sync chart ranges")}</label>
+          <label><input type="checkbox" checked={config.syncCrosshair} onChange={event => apply(base => ({ ...base, syncCrosshair: event.target.checked }))} /> {t("Sync crosshairs")}</label>
         </div>
         <button onClick={() => {
-          if (!window.confirm('Reset this workspace to its defaults?')) return;
+          if (!window.confirm(t('Reset this workspace to its defaults?'))) return;
           setLayoutSettings(false);
           requestTemplateReset.current?.();
-        }}>Reset current workspace</button>
-        {notice && <p role="status">{notice}</p>}
+        }}>{t("Reset current workspace")}</button>
+        {notice && <p role="status">{t(notice)}</p>}
       </div>
     </Modal>}
     {entitySettings && <Modal title={labels[entitySettings] + ' settings'} close={() => setEntitySettings(undefined)}>
       <div className="op-layout-settings">
-        <label className="op-presentation">Presentation
-          <select value={config.grids[entitySettings].presentation} onChange={event => changePresentation(entitySettings, event.target.value as Grid['presentation'])}>
-            {presentations.map((value, index) => <option key={value} value={value}>{['Grid', 'Vertical list', 'Horizontal strip'][index]}</option>)}
+        <label className="op-presentation">{t("Presentation")}<select value={config.grids[entitySettings].presentation} onChange={event => changePresentation(entitySettings, event.target.value as Grid['presentation'])}>
+            {(entitySettings === 'graphs' ? presentations : scalarPresentations).map(value => <option key={value} value={value}>{t(presentationNames[value])}</option>)}
           </select>
         </label>
         {sharedPeriod(entitySettings)}
         <div className="op-actions">
-          <button disabled={!!expanded} onClick={() => { openCatalogue(entitySettings); setEntitySettings(undefined); }}>Search {labels[entitySettings].toLowerCase()}</button>
-          <button onClick={() => { changeFocus(entitySettings, expanded ? 'restore' : 'maximize'); setEntitySettings(undefined); }}>{expanded ? 'Restore' : 'Maximize'}</button>
-          <button onClick={() => { changeFocus(entitySettings, 'minimize'); setEntitySettings(undefined); }}>Minimize</button>
-          <button onClick={() => { visibility(entitySettings); setEntitySettings(undefined); }}>Hide</button>
+          <button onClick={() => { openCatalogue(entitySettings); setEntitySettings(undefined); }}>{controlLabel(t, 'Search ' + labels[entitySettings].toLowerCase())}</button>
+          <button onClick={() => { changeFocus(entitySettings, expanded ? 'restore' : 'maximize'); setEntitySettings(undefined); }}>{t(expanded ? 'Restore' : 'Maximize')}</button>
+          <button onClick={() => { changeFocus(entitySettings, 'minimize'); setEntitySettings(undefined); }}>{t("Minimize")}</button>
+          <button onClick={() => { visibility(entitySettings); setEntitySettings(undefined); }}>{t("Hide")}</button>
         </div>
+        {expanded && <p>{t("Position and size use the normal workspace grid. Edits that displace other items are rejected.")}</p>}
         {!geometryLocked && <PositionActions rect={config.outer[entitySettings]} minimum={unitSize}
           apply={(rect, operation) => keyboardOrMenu('outer', entitySettings, config.outer[entitySettings], rect, operation, setGeometryNotice)} />}
-        <p className="op-geometry-feedback" role="status" aria-atomic="true">{geometryNotice}</p>
+        <p className="op-geometry-feedback" role="status" aria-atomic="true">{geometryNotice && t(geometryNotice)}</p>
       </div>
     </Modal>}
     {catalogueId && <Catalogue title={catalogueId === 'information' ? 'Information panels' : labels[catalogueId]}
@@ -776,65 +818,76 @@ export function Workspace({ asset, page, mode, render, id: workspaceId, resetRev
       })} />}
     {menu && activeMenu && menuMetric && <Modal title={menuMetric.title + ' actions'} close={() => setMenu(undefined)}>
       <div className="op-actions">
+        {tableOrder && tableIndex !== -1 && ([-1, 1] as const).map(step => {
+          const target = tableOrder[tableIndex + step];
+          return <button key={step} disabled={geometryLocked || !target} onClick={() => {
+            if (!target) return;
+            reorder(menu.grid, menu.id, target.id, current.current, currentInformation.current).commit?.();
+            setMenu(undefined);
+          }}>{t(step === -1 ? 'Move item earlier' : 'Move item later')}</button>;
+        })}
         {menu.grid !== 'graphs' && menu.grid !== 'information' && !activeMenu.chartOnly && <button onClick={() => {
           setDetail({ metric: menuMetric, timeframe: itemTimeframe(config, menu.grid as Region, activeMenu as WorkspaceTile, defaultPeriod) }); setMenu(undefined);
-        }}>Inspect metric</button>}
-        <button disabled={!!expanded} onClick={() => { if (menu.grid === 'information') panelVisibility(menu.id); else toggleItem(menu.grid, menu.id); setMenu(undefined); }}>Hide</button>
-        <button disabled={!!expanded} onClick={() => { updateGrid(menu.grid, editableGrid(menu.grid).items.filter(item => item.id !== menu.id), 'Item removed.'); setMenu(undefined); }}>Remove</button>
-        {menu.grid === 'graphs' && <button disabled={!!expanded} onClick={() => {
+        }}>{t("Inspect metric")}</button>}
+        <button onClick={() => { if (menu.grid === 'information') panelVisibility(menu.id); else toggleItem(menu.grid, menu.id); setMenu(undefined); }}>{t("Hide")}</button>
+        <button onClick={() => { updateGrid(menu.grid, editableGrid(menu.grid).items.filter(item => item.id !== menu.id), 'Item removed.'); setMenu(undefined); }}>{t("Remove")}</button>
+        {menu.grid === 'graphs' && <button onClick={() => {
           const source = current.current.grids.graphs.items.find(item => item.id === menu.id);
           const added = source && graphAddition(definition(source));
           if (added && commitGraph(added, source)) setMenu(undefined);
           else setGeometryNotice('Graphs is full or there is no safe placement.');
-        }}>Duplicate graph</button>}
+        }}>{t("Duplicate graph")}</button>}
         {menu.grid === 'information' && <>
           <button onClick={() => { changePanelFocus(menu.id, panelFocus.expanded === menu.id ? 'restore' : 'maximize'); setMenu(undefined); }}>
-            {panelFocus.expanded === menu.id ? 'Restore' : 'Maximize'}
+            {t(panelFocus.expanded === menu.id ? 'Restore' : 'Maximize')}
           </button>
-          <button onClick={() => { changePanelFocus(menu.id, 'minimize'); setMenu(undefined); }}>Minimize</button>
+          <button onClick={() => { changePanelFocus(menu.id, 'minimize'); setMenu(undefined); }}>{t("Minimize")}</button>
           {informationPeriod(activeMenu, menuMetric.title)}
         </>}
         {menuMetric.chart && (menu.grid === 'cards' || menu.grid === 'markets') && <>
-          <button disabled={!!expanded} onClick={() => { if (addChart(definition(activeMenu))) setMenu(undefined); }}><ChartNoAxesCombined size={15} /> Add linked chart</button>
+          <button onClick={() => { if (addChart(definition(activeMenu))) setMenu(undefined); }}><ChartNoAxesCombined size={15} /> {t("Add linked chart")}</button>
           <button disabled={geometryLocked} onClick={() => {
             const region = menu.grid;
             if (region !== 'cards' && region !== 'markets') return;
             const base = current.current;
-            if (base.locked || expanded) return;
+            if (base.locked) return;
             const items = base.grids[region].items;
             const tile = items.find(item => item.id === menu.id);
             if (!tile) return;
             const next = convertTile(items.filter(placed), menu.id, boundsFor(region, base));
-            if (next) { updateGrid(region, items.map(item => {
+            if (next && (!expanded || next.every(candidate => candidate.id === menu.id
+              || sameRect(candidate.rect, items.find(item => item.id === candidate.id)!.rect)))) { updateGrid(region, items.map(item => {
               const converted = next.find(candidate => candidate.id === item.id);
               return converted ? { ...item, ...converted, preferred: converted.rect } : item;
             }), tile.chartOnly ? 'Compact card restored.' : 'Card converted to chart.'); setMenu(undefined); }
             else setGeometryNotice('No room for a 2 × 2 chart with all visible cards. Resize or hide a card explicitly.');
-          }}>{activeMenu.chartOnly ? 'Restore compact card' : 'Convert to chart'}</button>
+          }}>{t(activeMenu.chartOnly ? 'Restore compact card' : 'Convert to chart')}</button>
         </>}
       </div>
       {menu.grid !== 'information' && (menuMetric.chart || menuMetric.unit) &&
         <TimeframeControl label={menuMetric.title + ' individual timeframe'} follow
           value={explicitTimeframe(config, menu.grid, activeMenu as WorkspaceTile)}
           change={value => changeItemPeriod(menu.grid as Region, menu.id, value)} />}
-      {(menu.grid === 'information' ? !panelFocus.expanded : !geometryLocked) && placed(activeMenu)
+      {!geometryLocked && placed(activeMenu)
         && <PositionActions rect={activeMenu.rect} minimum={tileMinimum(activeMenu)} bounds={boundsFor(menu.grid)}
         apply={(rect, operation) => keyboardOrMenu(menu.grid, menu.id, activeMenu.rect, rect, operation, setGeometryNotice)} />}
-      <p className="op-geometry-feedback" role="status" aria-atomic="true">{geometryNotice}</p>
+      <p className="op-geometry-feedback" role="status" aria-atomic="true">{geometryNotice && t(geometryNotice)}</p>
     </Modal>}
     {detail && <Modal title={detail.metric.title} close={() => setDetail(undefined)} className="op-detail">
       {content.details(detail.metric, detail.timeframe)}
       {detail.metric.chart && content.chart({ metric: detail.metric, chartKey: 'detail:' + detail.metric.id, detail: true,
         timeframe: detail.timeframe })}
-      <Link className="op-detail-link" to={assetPath(asset, asset.pages.find(item => item.id === (detail.metric.detail ?? 'overview')))} onClick={() => setDetail(undefined)}>Open full page</Link>
+      <Link className="op-detail-link" to={assetPath(asset, asset.pages.find(item => item.id === (detail.metric.detail ?? 'overview')))} onClick={() => setDetail(undefined)}>{t("Open full page")}</Link>
+      {topicForMetric(detail.metric.id) && <Link className="op-detail-link" to={'/academy/' + topicForMetric(detail.metric.id)}
+        onClick={() => setDetail(undefined)}>{t('Learn about this metric')}</Link>}
     </Modal>}
     {retained && <Modal title={labels[retained] + ' overflow'} close={() => setRetained(undefined)}>
-      <p>These items and their settings are retained. Grid placement resumes when space is available.</p>
+      <p>{t("These items and their settings are retained. Grid placement resumes when space is available.")}</p>
       <ul>{config.grids[retained].items.filter(item => item.overflow).map(item => <li key={item.id}>
-        {label(retained, item.id)} <button onClick={() => { openItemMenu(retained, item.id); setRetained(undefined); }}>Item actions</button>
+        {label(retained, item.id)} <button onClick={() => { openItemMenu(retained, item.id); setRetained(undefined); }}>{t("Item actions")}</button>
         {(retained === 'graphs' || item.chartOnly) && <button onClick={() => {
           setRetainedChart({ region: retained, item }); setRetained(undefined);
-        }}>Open retained chart</button>}
+        }}>{t("Open retained chart")}</button>}
       </li>)}</ul>
     </Modal>}
     {retainedChart && <Modal title={label(retainedChart.region, retainedChart.item.id)} className="op-chart-dialog"
@@ -847,13 +900,14 @@ export function Workspace({ asset, page, mode, render, id: workspaceId, resetRev
       })()}
     </Modal>}
     {!!overflowNotice && <Modal title="Items retained in overflow" close={() => setOverflowNotice(0)}>
-      <p>{overflowNotice} {overflowNotice === 1 ? 'item was' : 'items were'} retained with settings. Use the overflow control to find them.</p>
-      <div className="op-actions"><button onClick={() => setOverflowNotice(0)}>OK</button>
+      <p>{t(overflowNotice === 1 ? '{count} item was retained with settings. Use the overflow control to find them.'
+        : '{count} items were retained with settings. Use the overflow control to find them.', { count: overflowNotice })}</p>
+      <div className="op-actions"><button onClick={() => setOverflowNotice(0)}>{t("OK")}</button>
         <button onClick={() => {
           sessionSuppressed = true;
           try { browserStorage.setItem(overflowPreference, 'hidden'); } catch { setNotice('Notice suppressed for this session.'); }
           setOverflowNotice(0);
-        }}>Do not show again</button></div>
+        }}>{t("Do not show again")}</button></div>
     </Modal>}
   </>;
 }

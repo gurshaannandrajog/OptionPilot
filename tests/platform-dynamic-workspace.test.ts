@@ -302,15 +302,21 @@ describe('dynamic workspace composition', () => {
     expect(host.textContent).toContain('session');
   });
 
-  it('maximizes to 54 cells, permits chart settings and restores both minimized and normal geometry', async () => {
+  it('maximizes the canonical grid, exposes editing and restores both minimized and normal geometry', async () => {
     const normal = migrateDashboard(defaultDashboard(asset, page), asset, page);
     localStorage.setItem(dashboardKey(scope), JSON.stringify(normal));
     await mount();
+    const normalGrid = workspace('1a').querySelector<HTMLElement>('[aria-label="Graphs"] .op-inner')!;
     click(workspace('1a'), 'Minimize markets');
     click(workspace('1a'), 'Maximize graphs');
     const grid = workspace('1a').querySelector('[aria-label="Graphs"] .op-inner') as HTMLElement;
-    expect(Number(grid.dataset.columns) * Number(grid.dataset.rows)).toBe(54);
+    expect(grid.dataset.columns).toBe(normalGrid.dataset.columns);
+    expect(grid.dataset.rows).toBe(normalGrid.dataset.rows);
+    expect(stored()).toEqual(normal);
+    expect(workspace('1a').querySelectorAll('[data-edge]').length).toBeGreaterThan(0);
+    click(workspace('1a'), 'Lock layout');
     expect(workspace('1a').querySelectorAll('[data-edge]')).toHaveLength(0);
+    click(workspace('1a'), 'Unlock layout');
     expect(workspace('1b').querySelectorAll('.op-region')).toHaveLength(3);
     await vi.waitFor(() => expect(grid.querySelector('[aria-label="Bitcoin price chart timeframe"]')).not.toBeNull());
     const select = grid.querySelector<HTMLSelectElement>('[aria-label="Bitcoin price chart timeframe"]')!;

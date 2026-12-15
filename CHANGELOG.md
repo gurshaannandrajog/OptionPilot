@@ -1,10 +1,17 @@
 # Changelog
 
-## 3.1.0 — Common Data Feed and technical indicators (Stage A preview)
+## 3.2.0 — Increment 1C Design System and Personalization (Stage A candidate, 16 December 2026)
+
+- Added adaptive section focus with canonical edits, scalar Tables and an editable Analytical Terminal template.
+- Added dedicated Settings, four UI languages, local themes and fonts, profile and notifications, and scoped preference import, export and reset.
+- Added shared financial display formatting and corrected attached indicator pane formatting. Added product information, Academy topics and guest account previews.
+- Closed independent review findings `AUD-011–016` (including `AUD-012` bounded preference preservation and typed storage semantics), recorded owner desktop acceptance and independent **Go**, and deferred `CR-050–054` and bundle optimization to the next batch. [Verification](docs/VERIFICATION.md#increment-1c-local-verification)
+
+## 3.1.0 — Common Data Feed and technical indicators (15 December 2026)
 
 - Added validated candle and scalar inputs, dataset rights and provenance, bounded revision history and time-aware queries.
 - Connected Bitcoin workspaces to coherent synthetic price and volume history. Added calculated indicators, panes, overlays and compatible saved parameters.
-- The owner accepted both increments, the independent Go recommendation and the documented limitations. Stage A covers the preview candidate. [Verification](docs/VERIFICATION.md#v310-stage-a)
+- The owner accepted both increments, the independent Go recommendation and the documented limitations. Stage B passed. [Production verification](docs/VERIFICATION.md#v310-stage-b-production-verification)
 
 ## 3.0.0 — Platform Increment 0 (14 December 2026)
 

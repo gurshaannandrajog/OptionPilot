@@ -11,6 +11,7 @@ import { dashboardKey as keyForDashboard, legacyDashboardKey } from '../src/plat
 import { assets, assetPath, categories, categoryPath } from '../src/platform/registry';
 import { keys, writeDraft, writeSaved } from '../src/storage/scenarios';
 import { scenario } from './fixtures';
+import { preferencesKey } from '../src/platform/userPreferences';
 
 const context = globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean };
 let root: Root;
@@ -82,19 +83,23 @@ describe('platform routes and preferences', () => {
     expect(host.querySelector('a[href="/"]')).not.toBeNull();
   });
 
-  it('retains the legacy theme key and remembers the selected appearance and data mode', async () => {
+  it('migrates the legacy values and saves appearance and data mode in the shared record', async () => {
     localStorage.setItem('optionpilot.theme', 'dark');
     await mount('/settings');
     expect(host.querySelector('.op-shell')?.getAttribute('data-op-theme')).toBe('dark');
-    const [appearance, dataMode] = host.querySelectorAll('main select');
-    for (const [field, value] of [[appearance, 'light'], [dataMode, 'empty']] as const) {
-      act(() => {
-        (field as HTMLSelectElement).value = value;
-        field.dispatchEvent(new Event('change', { bubbles: true }));
-      });
-    }
-    expect(localStorage.getItem('optionpilot.theme')).toBe('light');
-    expect(localStorage.getItem('optionpilot.platform.data-mode.v1')).toBe('empty');
+    const dataMode = host.querySelector<HTMLSelectElement>('#control-dataMode')!;
+    act(() => {
+      dataMode.value = 'empty';
+      dataMode.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await go('/settings/appearance');
+    const appearance = host.querySelector<HTMLSelectElement>('#control-mode')!;
+    act(() => {
+      appearance.value = 'light';
+      appearance.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    expect(localStorage.getItem('optionpilot.theme')).toBe('dark');
+    expect(JSON.parse(localStorage.getItem(preferencesKey)!)).toMatchObject({ appearance: { mode: 'light' }, general: { dataMode: 'empty' } });
     expect(host.querySelector('.op-shell')?.getAttribute('data-op-theme')).toBe('light');
   });
 

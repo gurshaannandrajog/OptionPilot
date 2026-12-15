@@ -1,3 +1,4 @@
+import { controlLabel, useT } from './i18n';
 import type { CSSProperties, ReactNode, Ref } from 'react';
 import { bounded, fixedBounds, positions, resizeEdges, resizeRect, sameRect } from './grid';
 import type { Rect, ResizeEdge, Size } from './grid';
@@ -35,7 +36,8 @@ export function keyboardPlacement(event: KeyboardEvent, rect: Rect, minimum: Siz
 }
 
 export function PositionActions({ rect, minimum, apply, bounds = fixedBounds }: { rect: Rect; minimum: Size; apply: Reposition; bounds?: Size }) {
-  const position = 'Column ' + (rect.x + 1) + ', row ' + (rect.y + 1);
+  const t = useT();
+  const position = t('Column {column}, row {row}', { column: rect.x + 1, row: rect.y + 1 });
   const size = rect.w + ' × ' + rect.h;
 
   function dimensionButton(name: string, edge: 'e' | 's', delta: -1 | 1) {
@@ -47,9 +49,9 @@ export function PositionActions({ rect, minimum, apply, bounds = fixedBounds }: 
 
   return <div className="op-position-actions">
     <details>
-      <summary><span>Position</span><span className="op-geometry-value">{position}</span><ChevronDown size={15} aria-hidden="true" /></summary>
+      <summary><span>{t("Position")}</span><span className="op-geometry-value">{position}</span><ChevronDown size={15} aria-hidden="true" /></summary>
       <div className="op-position-body">
-        <div className="op-direction-pad" role="group" aria-label="Move by one cell">
+        <div className="op-direction-pad" role="group" aria-label={t("Move by one cell")}>
           {([['up', ArrowUp, 0, -1], ['left', ArrowLeft, -1, 0], ['down', ArrowDown, 0, 1], ['right', ArrowRight, 1, 0]] as const)
             .map(([direction, Icon, dx, dy]) => {
               const next = { ...rect, x: rect.x + dx, y: rect.y + dy };
@@ -57,7 +59,7 @@ export function PositionActions({ rect, minimum, apply, bounds = fixedBounds }: 
                 onClick={() => apply(next, 'move')}><Icon size={15} /></ActionButton>;
             })}
         </div>
-        <div className="op-geometry-preview" role="img" aria-label={bounds.w + ' × ' + bounds.h + ' grid. ' + position + '. Size ' + size + '.'}
+        <div className="op-geometry-preview" role="img" aria-label={t('{w} × {h} grid. {position}. Size {size}.', { w: bounds.w, h: bounds.h, position, size })}
           style={{
             gridTemplateColumns: 'repeat(' + bounds.w + ', minmax(0, 1fr))',
             gridTemplateRows: 'repeat(' + bounds.h + ', minmax(0, 1fr))',
@@ -68,13 +70,13 @@ export function PositionActions({ rect, minimum, apply, bounds = fixedBounds }: 
       </div>
     </details>
     <details>
-      <summary><span>Size</span><span className="op-geometry-value">{size}</span><ChevronDown size={15} aria-hidden="true" /></summary>
+      <summary><span>{t("Size")}</span><span className="op-geometry-value">{size}</span><ChevronDown size={15} aria-hidden="true" /></summary>
       <div className="op-dimension-pad">
         {([['Width', 'e', rect.w], ['Height', 's', rect.h]] as const).map(([name, edge, value]) =>
-          <div className="op-dimension-row" role="group" aria-label={name} key={name}>
-            <span>{name}</span>
+          <div className="op-dimension-row" role="group" aria-label={t(name)} key={name}>
+            <span>{t(name)}</span>
             {dimensionButton(name, edge, -1)}
-            <output aria-label={'Current ' + name.toLowerCase()}>{value}</output>
+            <output aria-label={controlLabel(t, 'Current ' + name.toLowerCase())}>{value}</output>
             {dimensionButton(name, edge, 1)}
           </div>)}
       </div>
@@ -85,10 +87,11 @@ export function PositionActions({ rect, minimum, apply, bounds = fixedBounds }: 
 export function TimeframeControl({ label, value, change, reset, follow }: {
   label: string; value: Timeframe | null; change: (value: Timeframe | null) => void; reset?: () => void; follow?: boolean;
 }) {
+  const t = useT();
   return <span className="op-timeframe-control">
-    <select aria-label={label} title={label} value={value ?? ''}
+    <select aria-label={controlLabel(t, label)} title={controlLabel(t, label)} value={value ?? ''}
       onChange={event => change((event.target.value || null) as Timeframe | null)}>
-      {follow && <option value="">Follow entity timeframe</option>}
+      {follow && <option value="">{t("Follow entity timeframe")}</option>}
       {timeframes.map(period => <option key={period}>{period}</option>)}
     </select>
     {reset && <ActionButton label={'Reset individual overrides for ' + label} onClick={reset}><RotateCcw size={13} /></ActionButton>}
@@ -98,8 +101,9 @@ export function TimeframeControl({ label, value, change, reset, follow }: {
 export function EntityHeader({ title, settings, period, search, maximize, minimize, hide, ...header }: {
   title: string; settings: () => void; period?: ReactNode; search?: ReactNode; maximize: ReactNode; minimize: ReactNode; hide: ReactNode;
 } & Omit<ComponentPropsWithoutRef<'header'>, 'title'>) {
+  const t = useT();
   return <header {...header} className="op-entity-header op-subhead">
-    <h2 title={title}>{title}</h2>
+    <h2 title={t(title)}>{t(title)}</h2>
     <div className="op-actions">
       {period && <span className="op-header-period">{period}</span>}
       {search && <span className="op-header-search">{search}</span>}
@@ -115,6 +119,8 @@ export function ActionButton({ label, onClick, children, pressed, disabled, expa
   label: string; onClick: () => void; children: ReactNode; pressed?: boolean; disabled?: boolean; expanded?: boolean;
   focusAction?: string; buttonRef?: Ref<HTMLButtonElement>;
 }) {
-  return <button type="button" ref={buttonRef} title={label} aria-label={label} aria-pressed={pressed} disabled={disabled}
+  const t = useT();
+  const localized = controlLabel(t, label);
+  return <button type="button" ref={buttonRef} title={localized} aria-label={localized} aria-pressed={pressed} disabled={disabled}
     aria-expanded={expanded} data-focus-action={focusAction} onClick={onClick}>{children}</button>;
 }
