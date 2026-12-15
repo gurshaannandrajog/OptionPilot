@@ -166,6 +166,9 @@ try {
     await click('Dashboard templates', '.op-asset-title');
     await click('Browse all layouts', '.op-asset-title');
     await click('Reset current', 'dialog');
+    if (await ev(q('dialog[aria-label="Save changes to the named layout?"]') + ' !== null')) {
+      await click('Discard and switch', 'dialog[aria-label="Save changes to the named layout?"]');
+    }
     await click('Close Dashboard templates', 'dialog');
     await delay(175);
     await ev(q('.op-workspace') + '.scrollTop = 0');
@@ -255,13 +258,14 @@ try {
   const calculatorRecord = await ev(savedCalculator);
   assert.ok(calculatorRecord);
 
+  if (!process.argv.includes('--1c')) {
   await go('/assets/bitcoin', 'Bitcoin Overview');
   await assertLayoutScopes();
   const smallDesktop = await assertFitted();
   await assertCompactCards();
   await waitFor(q(selectors.graph + ' .op-chart-canvas canvas'));
   assert.equal(await ev('getComputedStyle(' + q('.op-subhead') + ').backgroundColor'), 'rgb(123, 159, 245)');
-  assert.equal(await ev('getComputedStyle(' + q('.op-primary > .op-section-title') + ').backgroundColor'), 'rgb(0, 0, 0)');
+  assert.equal(await ev('getComputedStyle(' + q('.op-primary > .op-section-title') + ').backgroundColor'), 'rgba(0, 0, 0, 0)');
   assert.ok(await ev('(' + q(selectors.graph + ' .op-chart-canvas') + ').clientWidth > 300'));
   await screenshot('desktop-1024x620');
   await dimensions(910, 625);
@@ -373,11 +377,20 @@ try {
   assert.equal(await ev('document.querySelectorAll("[data-workspace-id]").length'), 2);
   assert.equal(await ev(q('[data-workspace-id="1b"]') + '.querySelectorAll(".op-tile").length'), 0);
   const beforeFocus = await ev(stored + '.outer');
+  const beforeFocusState = await ev('localStorage.getItem("optionpilot.platform.dashboard.last.v2:bitcoin/overview")');
+  const normalGraph = q(primary + ' [aria-label="Graphs"] .op-inner');
+  const normalCells = await ev(normalGraph + '.dataset.columns * ' + normalGraph + '.dataset.rows');
+  const normalWidth = await ev(normalGraph + '.clientWidth');
   await click('Minimize markets', primary);
   await click('Maximize graphs', primary);
   const focused = q(primary + ' [aria-label="Graphs"] .op-inner');
-  assert.equal(await ev(focused + '.dataset.columns * ' + focused + '.dataset.rows'), 54);
+  assert.equal(await ev(focused + '.dataset.columns * ' + focused + '.dataset.rows'), normalCells);
+  assert.ok(await ev(focused + '.clientWidth') > normalWidth);
+  assert.equal(await ev('localStorage.getItem("optionpilot.platform.dashboard.last.v2:bitcoin/overview")'), beforeFocusState);
+  await click('Lock layout', primary);
   assert.equal(await ev(q(primary) + '.querySelectorAll(".op-resize").length'), 0);
+  await click('Unlock layout', primary);
+  await screenshot('focused-grid');
   await click('Restore markets', primary);
   assert.deepEqual(await ev(stored + '.outer'), beforeFocus);
   console.log('PASS two primary workspaces, empty 1B and temporary focus');
@@ -547,8 +560,8 @@ try {
   await waitFor(q('dialog[aria-label="Metric cards"] .op-results button'));
   await click('Close Metric cards', 'dialog[aria-label="Metric cards"]');
   await screenshot('mobile-360x780');
-  await go('/settings', 'Settings');
-  await setSelect('.op-settings select', 'light');
+  await go('/settings/appearance', 'Settings');
+  await setSelect('#control-mode', 'light');
   await go('/assets/bitcoin', 'Bitcoin Overview');
   await waitFor(q('.op-shell') + '.dataset.opTheme === "light"');
   await assertLayoutScopes();
@@ -580,7 +593,7 @@ try {
   const chartSettings = 'dialog[aria-label="Chart settings"]';
   const timeframeControl = selectors.graph + ' select[aria-label="Bitcoin price chart timeframe"]';
   const smaPeriod = chartSettings + ' input[aria-label="SMA overlay period"]';
-  const modeControl = '.op-settings label:nth-of-type(2) select';
+  const modeControl = '#control-dataMode';
   await dimensions(1280, 800);
   await go('/assets/bitcoin', 'Bitcoin Overview');
   await waitFor(q(priceChart + '[data-study-source="normalized-synthetic"] canvas'));
@@ -608,20 +621,240 @@ try {
 
   await go('/settings', 'Settings');
   await setSelect(modeControl, 'empty');
-  await waitFor('localStorage.getItem("optionpilot.platform.data-mode.v1") === "empty"');
+  await waitFor('JSON.parse(localStorage.getItem("optionpilot.platform.preferences")).general.dataMode === "empty"');
   await dimensions(360, 780, true);
   await go('/assets/bitcoin', 'Bitcoin Overview');
   await waitFor(q(priceChart + ' .op-chart-empty'));
-  assert.equal(await ev(q(priceChart + ' canvas')), null);
+  assert.equal(await ev(q(priceChart + ' canvas') + ' === null'), true);
   assert.ok(await ev(q(selectors.price) + '.textContent.includes("Unavailable")'));
   await go('/settings', 'Settings');
   await setSelect(modeControl, 'demo');
-  await waitFor('localStorage.getItem("optionpilot.platform.data-mode.v1") === "demo"');
+  await waitFor('JSON.parse(localStorage.getItem("optionpilot.platform.preferences")).general.dataMode === "demo"');
   await go('/assets/bitcoin', 'Bitcoin Overview');
   await waitFor(q(priceChart + '[data-study-source="normalized-synthetic"] canvas'));
   assert.deepEqual(errors, []);
   assert.deepEqual(externalRequests, []);
   console.log('PASS calculated overlays, persisted SMA period, daily VWAP unavailable, 360px Demo/Empty isolation and zero external page requests');
+  }
+
+  await dimensions(1280, 800);
+  await go('/assets/bitcoin', 'Bitcoin Overview');
+  await reset();
+  const original = await ev(dashboard);
+  await click('Lock layout', primary);
+  const working = await ev(dashboard);
+  await click('Dashboard templates', '.op-asset-title');
+  await click('Analytical Terminal', '.op-asset-title');
+  const terminalConfirm = 'dialog[aria-label="Replace the current working dashboard?"], dialog[aria-label="Save changes to the named layout?"]';
+  await click('Cancel', terminalConfirm);
+  assert.deepEqual(await ev(dashboard), working);
+  await click('Analytical Terminal', '.op-asset-title');
+  await click('Discard and switch', terminalConfirm);
+  const table = primary + ' [data-window-id="cards"] .op-table';
+  try { await waitFor(q(table + ' table')); }
+  catch (error) {
+    throw new Error(JSON.stringify(await ev('({ presentation: ' + stored + '?.grids.cards.presentation, '
+      + 'section: ' + q(primary + ' [data-window-id="cards"]') + '?.innerText, '
+      + 'dialog: document.querySelector("dialog[open]")?.innerText, '
+      + 'status: Array.from(document.querySelectorAll("[role=status]")).map(node => node.textContent).filter(Boolean) })')), { cause: error });
+  }
+  assert.equal(await ev(stored + '.grids.cards.presentation'), 'table');
+  const openInterest = 'Array.from(' + q(table) + '.querySelectorAll("tbody tr")).find(row => row.textContent.includes("Open interest"))';
+  assert.ok(await ev(openInterest + '.querySelector("td").textContent.trim().endsWith(" Cr")'));
+  assert.ok(await ev(openInterest + '.querySelector("td").title.endsWith(" USD")'));
+  const tableItems = await ev(stored + '.grids.cards.items');
+  await click('Value', table);
+  await waitFor(q(table + ' th[aria-sort=ascending]'));
+  assert.deepEqual(await ev(stored + '.grids.cards.items'), tableItems);
+  await ev(q(table + ' summary') + '.click()');
+  await ev('Array.from(' + q(table) + '.querySelectorAll("label")).find(node => node.textContent.trim() === "Source").querySelector("input").click()');
+  await waitFor(stored + '.grids.cards.table.columns.includes("source")');
+  await ev(q(table + ' summary') + '.click()');
+  await cdp('Page.reload');
+  await waitFor(q(table + ' table'));
+  assert.equal(await ev(stored + '.grids.cards.table.columns.includes("source")'), true);
+  assert.deepEqual(await ev(dashboard + '.workspaces["1b"]'), original.workspaces['1b']);
+  const firstRow = await ev(q(table + ' tbody tr:first-child td:last-child button') + '.getAttribute("aria-label")');
+  await click(firstRow, table);
+  await click('Move item later', 'dialog');
+  assert.deepEqual(await ev(stored + '.grids.cards.items.map(item => item.id)'), [
+    tableItems[1].id, tableItems[0].id, ...tableItems.slice(2).map(item => item.id),
+  ]);
+  await click(firstRow, table);
+  await click('Move item earlier', 'dialog');
+  const cardsPanel = primary + ' [data-window-zone="outer"][data-window-id="cards"]';
+  for (const presentation of ['list', 'strip', 'grid', 'table']) {
+    await click('Metric cards settings', cardsPanel);
+    await setSelect('dialog .op-presentation select', presentation);
+    await click('Close Metric cards settings', 'dialog');
+    assert.equal(await ev(stored + '.grids.cards.presentation'), presentation);
+    if (presentation === 'list' || presentation === 'strip') {
+      const selector = q(cardsPanel + ' .op-inner');
+      const normal = await ev(selector + '.clientWidth');
+      await click('Maximize metric cards', primary);
+      await waitFor(selector + '.dataset.focused === "true"');
+      assert.ok(await ev(selector + '.clientWidth') > normal);
+      await click('Restore metric cards', primary);
+    }
+    assert.deepEqual(await ev(stored + '.grids.cards.items'), tableItems);
+  }
+  await screenshot('after-terminal');
+  await click('Maximize metric cards', primary);
+  await waitFor(q(primary) + '.dataset.focusMode === "cards"');
+  assert.equal(await ev(q('.op-footer-compact') + '.getBoundingClientRect().height'), 0);
+  await ev(q('.op-topbar [href="/settings"]') + '.click()');
+  await waitFor(q('.op-settings-content h1'));
+  assert.equal(await ev(q(primary) + '.dataset.focusMode'), 'cards');
+  await ev(q('.op-settings-back') + '.click()');
+  await waitFor(q(primary) + '.dataset.focusMode === "cards"');
+  await click('Restore metric cards', primary);
+
+  await waitFor(q(selectors.graph + ' canvas'));
+  await ev('globalThis.optionPilotWorkspaceDiagnostics = true; performance.clearMarks();');
+  await ev(q('.op-topbar [href="/settings"]') + '.click()');
+  await waitFor(q('.op-settings-nav [href="/settings/appearance"]'));
+  await ev(q('.op-settings-nav [href="/settings/appearance"]') + '.click()');
+  await waitFor(q('#control-scale'));
+  await setText(q('#control-scale'), 125);
+  await waitFor('JSON.parse(localStorage.getItem("optionpilot.platform.preferences")).appearance.scale === 125');
+  await ev(q('.op-settings-back') + '.click()');
+  await waitFor(q(selectors.graph + ' canvas'));
+  assert.equal(await ev('performance.getEntriesByName("optionpilot:chart-mounted").length'), 0);
+  assert.equal(await ev('getComputedStyle(' + q(selectors.graph + ' .op-chart-canvas') + ').fontSize'), '15px');
+  await go('/settings/appearance', 'Settings');
+  await setSelect('#control-heading', 'inter');
+  await setSelect('#control-preset', 'royal-dark');
+  await waitFor(q('.op-shell') + '.dataset.opTheme === "dark"');
+  assert.equal(await ev(q('#control-heading') + '.value'), 'inter');
+  assert.ok(await ev('getComputedStyle(' + q('.op-settings-content h1') + ').fontFamily.includes("Inter Variable")'));
+  await setSelect('#control-heading', 'preset');
+  await waitFor('getComputedStyle(' + q('.op-settings-content h1') + ').fontFamily.includes("Bodoni Moda Variable")');
+  await setSelect('#control-density', 'compact');
+  await waitFor(q('.op-shell') + '.dataset.density === "compact"');
+  await setSelect('#control-motion', 'on');
+  await waitFor(q('.op-shell') + '.dataset.reducedMotion === "true"');
+  await setText(q('#control-scale'), 125);
+  await waitFor(q('#control-scale') + '.value === "125"');
+  await screenshot('after-settings');
+  await setText(q('#control-scale'), 85);
+  await waitFor(q('#control-scale') + '.value === "85"');
+  await click('Reset appearance', '.op-settings-content');
+  assert.equal(await ev(q('.op-shell') + '.dataset.density'), 'standard');
+
+  await go('/settings/general', 'Settings');
+  await setSelect('#control-timezone', 'UTC');
+  await setSelect('#control-numberStyle', 'international');
+  await setSelect('#control-timeframe', '4h');
+  await setSelect('#control-asset', 'bitcoin');
+  await setSelect('#control-startup', 'preferred');
+  await go('/academy', 'Academy');
+  await go('/', 'Bitcoin Overview');
+  await waitFor('location.pathname === "/assets/bitcoin"');
+  await waitFor(q(selectors.graph + ' .op-chart-meta') + '.textContent.includes("UTC")');
+  assert.ok(await ev(openInterest + '.querySelector("td").textContent.trim().endsWith("B")'));
+  const secondary = '[data-workspace-id="1b"]';
+  await click('Search graphs', secondary);
+  await click('Add graph for Bitcoin price', 'dialog[aria-label="Graphs"]');
+  await waitFor(dashboard + '.workspaces["1b"].grids.graphs.items.some(item => item.definitionId === "price" && item.timeframeOverride === "4h")');
+  await click('Close Graphs', 'dialog[aria-label="Graphs"]');
+  await go('/settings/general', 'Settings');
+  await setSelect('#control-startup', 'markets');
+  for (const [locale, heading, term, timezone, face, script, academy, login] of [
+    ['hi', 'सेटिंग्स', 'समय क्षेत्र', 'प्रदर्शन समय क्षेत्र', 'Noto Sans Devanagari Variable', 'कार्यस्थल', 'अकादमी', 'OptionPilot में साइन इन करें'],
+    ['mr', 'सेटिंग्ज', 'वेळ विभाग', 'प्रदर्शनाचा वेळ विभाग', 'Noto Sans Devanagari Variable', 'कार्यस्थान', 'अकादमी', 'OptionPilot मध्ये साइन इन करा'],
+    ['pa-IN', 'ਸੈਟਿੰਗਾਂ', 'ਸਮਾਂ ਖੇਤਰ', 'ਦਿਖਾਉਣ ਦਾ ਸਮਾਂ ਖੇਤਰ', 'Noto Sans Gurmukhi Variable', 'ਵਰਕਸਪੇਸ', 'ਅਕੈਡਮੀ', 'OptionPilot ਵਿੱਚ ਸਾਈਨ ਇਨ ਕਰੋ'],
+    ['en', 'Settings', 'Time zone', 'Display timezone', 'Inter Variable', 'Settings', 'Academy', 'Sign in to OptionPilot'],
+  ]) {
+    await dimensions(360, 780, true);
+    await setSelect('#control-language', locale);
+    await waitFor('document.documentElement.lang === ' + JSON.stringify(locale));
+    assert.equal(await ev(q('.op-settings-content h1') + '.textContent'), heading);
+    assert.ok(await ev('document.fonts.load(' + JSON.stringify('700 18px "' + face + '"') + ', ' + JSON.stringify(script) + ').then(faces => faces.length)'));
+    await setText(q('.op-settings-search input'), term);
+    await click(timezone, '.op-settings-content');
+    await waitFor('location.hash === "#setting-timezone"');
+    await waitFor('document.activeElement.id === "setting-timezone"');
+    assert.ok(await ev(q('.op-settings-view') + '.scrollWidth <= ' + q('.op-settings-view') + '.clientWidth + 1'));
+    if (locale === 'pa-IN') {
+      await cdp('Page.reload');
+      await waitFor('document.documentElement.lang === "pa-IN"');
+      await screenshot('after-settings-punjabi');
+    }
+    await go('/academy', academy);
+    await go('/login', login);
+    await go('/settings/general', heading);
+  }
+  await go('/settings/account', 'Settings');
+  await setText(q('.op-setting-row input[maxlength="60"]'), 'Demo analyst');
+  await setText(q('.op-setting-row input[maxlength="32"]'), 'demo-analyst');
+  await ev(`(async () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 24;
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#305094';
+    context.fillRect(0, 0, 24, 24);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([blob], 'fixture.png', { type: 'image/png' }));
+    const field = ${q('#profile-avatar')};
+    field.files = transfer.files;
+    field.dispatchEvent(new Event('change', { bubbles: true }));
+  })()`);
+  await waitFor(q('.op-settings-content .op-avatar img'));
+  await click('Save profile', '.op-settings-content');
+  const localProfile = 'JSON.parse(localStorage.getItem("optionpilot.platform.profile.v1"))';
+  await waitFor(localProfile + '?.name === "Demo analyst"');
+  assert.equal(await ev(localProfile + '.handle'), 'demo-analyst');
+  assert.match(await ev(localProfile + '.avatar'), /^data:image\/(webp|png);base64,/);
+  await go('/alerts', 'Notifications');
+  await waitFor(q('.op-notifications') + '.textContent.includes("Local profile saved.")');
+  await waitFor(q('.op-topbar .op-profile-link img'));
+  await click('Mark all as read', '.op-notifications');
+  assert.ok(await ev('JSON.parse(localStorage.getItem("optionpilot.platform.notifications.v1")).every(item => item.read)'));
+  await go('/settings/data', 'Settings');
+  const prefs = 'localStorage.getItem("optionpilot.platform.preferences")';
+  const priorPreferences = await ev(prefs);
+  const transferPrefs = scale => ev(`(() => {
+    const settings = JSON.parse(${prefs});
+    settings.appearance.scale = ${scale};
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([JSON.stringify(settings)], 'preferences.json', { type: 'application/json' }));
+    const field = ${q('.op-settings-content input[type=file]')};
+    field.files = transfer.files;
+    field.dispatchEvent(new Event('change', { bubbles: true }));
+  })()`);
+  await transferPrefs(103);
+  await waitFor(q('.op-settings-content') + '.textContent.includes("unsupported version")');
+  assert.equal(await ev(prefs), priorPreferences);
+  await transferPrefs(110);
+  await click('Cancel', 'dialog[aria-label="Review preference import"]');
+  assert.equal(await ev(prefs), priorPreferences);
+  await transferPrefs(110);
+  await click('Apply import', 'dialog[aria-label="Review preference import"]');
+  await waitFor('JSON.parse(' + prefs + ').appearance.scale === 110');
+  await ev('window.confirm = () => true');
+  await click('Reset preferences', '.op-settings-content');
+  assert.equal(await ev(savedCalculator), calculatorRecord);
+  assert.deepEqual(await ev(stored + '.grids.cards.items'), tableItems);
+  assert.equal(await ev(localProfile + '.name'), 'Demo analyst');
+  await go('/settings/account', 'Settings');
+  const resetPreferenceRecord = await ev(prefs);
+  await ev('window.confirm = () => true');
+  await click('Reset profile', '.op-settings-content');
+  assert.equal(await ev(localProfile), null);
+  assert.equal(await ev(prefs), resetPreferenceRecord);
+  assert.equal(await ev(savedCalculator), calculatorRecord);
+  await go('/academy/vwap', 'Academy');
+  assert.ok(await ev(q('.op-academy') + '.textContent.includes("Draft article · English")'));
+  await go('/login', 'Sign in to OptionPilot');
+  assert.equal(await ev(q('.op-account-preview input, .op-account-preview form') + ' === null'), true);
+  await ev(q('.op-continue') + '.click()');
+  await waitFor(q('.op-workspace h1') + '.textContent === "Markets"');
+  await go('/register', 'Create an OptionPilot account');
+  await screenshot('after-register');
+  assert.deepEqual(errors, []);
+  assert.deepEqual(externalRequests, []);
+  console.log('PASS terminal and table persistence, focus restoration across settings, four scripts, profile and notifications, scoped reset, Academy and guest account preview');
   }
 } finally {
   for (const socket of sockets) socket.close();

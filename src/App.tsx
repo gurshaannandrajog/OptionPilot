@@ -17,6 +17,7 @@ import { LegacyRecovery } from './components/LegacyRecovery';
 import { number } from './utils/format';
 import { readTheme } from './platform/preferences';
 import type { Theme } from './platform/preferences';
+import { controlLabel, useT } from './platform/i18n';
 
 type NumericKey = { [K in keyof Scenario]: Scenario[K] extends number | null ? K : never }[keyof Scenario];
 
@@ -27,33 +28,36 @@ function safe<T>(read: () => T, fallback: T): T {
 function NumericField({ label, unit, value, change, hint, blank }: {
   label: string; unit: string; value: number | null; change: (v: number | null) => void; hint?: string; blank?: null | 0;
 }) {
+  const t = useT();
   const [edit, setEdit] = useState<{ source: number | null; text: string }>();
   const display = edit && Object.is(edit.source, value) ? edit.text : value === null || Number.isNaN(value) ? '' : String(value);
   return <label className="field">
-    <span>{label}</span>
+    <span>{controlLabel(t, label)}</span>
     <div><input inputMode="decimal" value={display} onChange={e => {
       const text = e.target.value;
       const next = text.trim() === '' ? blank === undefined ? NaN : blank
         : /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(text.trim()) ? Number(text) : NaN;
       setEdit({ source: next, text });
       change(next);
-    }} /><small>{unit}</small></div>
-    {hint && <small className="field-hint">{hint}</small>}
+    }} /><small>{t(unit)}</small></div>
+    {hint && <small className="field-hint">{t(hint)}</small>}
   </label>;
 }
 
 function Step({ number: step, title, children, description }: {
   number: number; title: string; children: ReactNode; description: string;
 }) {
+  const t = useT();
   return <section className="panel step" aria-labelledby={`step-${step}`}>
     <div className="step-head"><span className="step-num" aria-hidden="true">{step}</span><div>
-      <h2 id={`step-${step}`}>{title}</h2><p>{description}</p>
+      <h2 id={`step-${step}`}>{t(title)}</h2><p>{t(description)}</p>
     </div></div>
     {children}
   </section>;
 }
 
 function App({ embeddedTheme }: { embeddedTheme?: Theme }) {
+  const t = useT();
   const [initialDraft] = useState(() => safe(readDraftRecord, null));
   const [scenario, setScenario] = useState(initialDraft?.scenario ?? DEFAULT_SCENARIO);
   const draftMetadata = useRef<ScenarioMetadata>(initialDraft?.metadata ?? {});
@@ -128,7 +132,7 @@ function App({ embeddedTheme }: { embeddedTheme?: Theme }) {
   }
 
   function band(low: NumericKey, high: NumericKey, label: string, unit: string) {
-    return <fieldset className="range-input"><legend>{label}</legend><div>
+    return <fieldset className="range-input"><legend>{t(label)}</legend><div>
       {field(low, `Low ${label.toLowerCase()}`, unit)}{field(high, `High ${label.toLowerCase()}`, unit)}
     </div></fieldset>;
   }
@@ -177,7 +181,7 @@ function App({ embeddedTheme }: { embeddedTheme?: Theme }) {
   }
 
   function rename(item: SavedScenario) {
-    const next = window.prompt('Rename scenario', item.name)?.trim();
+    const next = window.prompt(t('Rename scenario'), item.name)?.trim();
     if (!next) return;
     act(() => {
       writeSaved(readLibrary().saved.map(x => libraryKey(x) === libraryKey(item) ? { ...x, name: next } : x));
@@ -242,16 +246,16 @@ function App({ embeddedTheme }: { embeddedTheme?: Theme }) {
     {!embeddedTheme && <>
     <aside id="calculator-navigation" className={`sidebar ${mobileOpen ? 'open' : ''}`}>
       <div className="side-brand"><b aria-hidden="true">OP</b><span>OptionPilot<small>BTC OPTIONS</small></span>
-        <button ref={sidebarClose} className="side-close" onClick={() => closeMobile()} aria-label="Close navigation"><X /></button>
+        <button ref={sidebarClose} className="side-close" onClick={() => closeMobile()} aria-label={t("Close navigation")}><X /></button>
       </div>
-      <nav aria-label="Calculator navigation">
-        <button className="nav-active" aria-current="page" onClick={() => { document.getElementById('calculator-top')?.focus(); closeMobile(false); }}><Activity />Calculator</button>
-        <button onClick={() => { setSettings(value => !value); closeMobile(); }} aria-expanded={settings} aria-controls="calculator-settings"><Settings />Settings</button>
-        <button onClick={() => { document.getElementById('saved-plans')?.focus(); closeMobile(false); }}><Wallet />Saved plans</button>
-        <button disabled><User />Profile<span className="soon">Inactive</span></button>
-        <button onClick={() => { document.getElementById('calculator-help')?.focus(); closeMobile(false); }}><HelpCircle />Help</button>
+      <nav aria-label={t("Calculator navigation")}>
+        <button className="nav-active" aria-current="page" onClick={() => { document.getElementById('calculator-top')?.focus(); closeMobile(false); }}><Activity />{t("Calculator")}</button>
+        <button onClick={() => { setSettings(value => !value); closeMobile(); }} aria-expanded={settings} aria-controls="calculator-settings"><Settings />{t("Settings")}</button>
+        <button onClick={() => { document.getElementById('saved-plans')?.focus(); closeMobile(false); }}><Wallet />{t("Saved plans")}</button>
+        <button disabled><User />{t("Profile")}<span className="soon">{t("Inactive")}</span></button>
+        <button onClick={() => { document.getElementById('calculator-help')?.focus(); closeMobile(false); }}><HelpCircle />{t("Help")}</button>
       </nav>
-      <div className="side-foot">Local calculator</div>
+      <div className="side-foot">{t("Local calculator")}</div>
     </aside>
     <div className="backdrop" aria-hidden="true" onClick={() => closeMobile()} />
     </>}
@@ -261,43 +265,43 @@ function App({ embeddedTheme }: { embeddedTheme?: Theme }) {
           aria-expanded={mobileOpen} aria-controls="calculator-navigation" onClick={() => mobileOpen ? closeMobile() : setMobileOpen(true)}><Menu /></button>
         <button className="desktop-menu" aria-label={desktopCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           aria-expanded={!desktopCollapsed} aria-controls="calculator-navigation" onClick={() => setDesktopCollapsed(value => !value)}><Menu /></button>
-        <div className="crumb">Calculator <span>/</span> Scenario</div><span className="local">Local only</span>
+        <div className="crumb">{t("Calculator")} <span>/</span> {t("Scenario")}</div><span className="local">{t("Local only")}</span>
       </header>}
       <div className="page">
-        <div className="title-row"><div><h1>Plan an option scenario</h1><p>Model a BTC option with USD price ranges and INR premiums and P&L.</p></div></div>
-        {embeddedTheme && <nav className="op-calculator-links" aria-label="Calculator sections">
-          <a href="#saved-plans" onClick={event => { event.preventDefault(); document.getElementById('saved-plans')?.focus(); }}>Saved plans</a>
-          <a href="#calculator-help" onClick={event => { event.preventDefault(); document.getElementById('calculator-help')?.focus(); }}>Calculation assumptions</a>
+        <div className="title-row"><div><h1>{t("Plan an option scenario")}</h1><p>{t("Model a BTC option with USD price ranges and INR premiums and P&L.")}</p></div></div>
+        {embeddedTheme && <nav className="op-calculator-links" aria-label={t("Calculator sections")}>
+          <a href="#saved-plans" onClick={event => { event.preventDefault(); document.getElementById('saved-plans')?.focus(); }}>{t("Saved plans")}</a>
+          <a href="#calculator-help" onClick={event => { event.preventDefault(); document.getElementById('calculator-help')?.focus(); }}>{t("Calculation assumptions")}</a>
         </nav>}
         <section id="calculator-settings" className="settings panel" hidden={!settings}>
-          <div className="section-title"><h2>Settings</h2><button className="close" onClick={() => setSettings(false)} aria-label="Close settings"><X /></button></div>
-          <div className="setting-row"><b>Theme</b><div className="theme-options" role="group" aria-label="Theme">
+          <div className="section-title"><h2>{t("Settings")}</h2><button className="close" onClick={() => setSettings(false)} aria-label={t("Close settings")}><X /></button></div>
+          <div className="setting-row"><b>{t("Theme")}</b><div className="theme-options" role="group" aria-label={t("Theme")}>
             {(['light', 'dark', 'system'] as const).map(t => <button key={t} aria-pressed={theme === t} className={theme === t ? 'chosen' : ''}
               onClick={() => { setTheme(t); act(() => localStorage.setItem('optionpilot.theme', t)); }}>
               {t === 'light' ? <Sun /> : t === 'dark' ? <Moon /> : <Monitor />}{t[0].toUpperCase() + t.slice(1)}
             </button>)}
           </div></div>
-          <div className="setting-row"><b>Language</b><label className="language"><Languages aria-hidden="true" /><select aria-label="Language (English only)" disabled><option>English</option></select></label></div>
+          <div className="setting-row"><b>{t("Language")}</b><label className="language"><Languages aria-hidden="true" /><select aria-label="Language (English only)" disabled><option>English</option></select></label></div>
         </section>
-        {notice && <div className="notice" role="status">{notice}<button onClick={() => setNotice('')} aria-label="Dismiss notification"><X /></button></div>}
+        {notice && <div className="notice" role="status">{controlLabel(t, notice)}<button onClick={() => setNotice('')} aria-label={t("Dismiss notification")}><X /></button></div>}
 
         <div key={draftRevision}>
           <Step number={1} title="Contract details" description="Use USD for BTC prices and INR for the observed option premium.">
-            <div className="option-toggle" role="group" aria-label="Option type">
+            <div className="option-toggle" role="group" aria-label={t("Option type")}>
               {(['call', 'put'] as const).map(type => <button key={type} aria-pressed={scenario.optionType === type}
-                className={scenario.optionType === type ? 'sel' : ''} onClick={() => update('optionType', type)}>{type.toUpperCase()}</button>)}
+                className={scenario.optionType === type ? 'sel' : ''} onClick={() => update('optionType', type)}>{t(type.toUpperCase())}</button>)}
             </div>
             <div className="fields two">
               {band('spotLow', 'spotHigh', 'BTC entry', 'USD / BTC')}
               {field('strike', 'Strike price', 'USD / BTC')}
-              <label className="select-field">Premium denomination<select value={scenario.premiumMode} onChange={e => changePremiumMode(e.target.value as PremiumMode)}>
-                <option value="perBtc">INR per BTC of exposure</option><option value="position">INR total for quoted exposure</option>
+              <label className="select-field">{t("Premium denomination")}<select value={scenario.premiumMode} onChange={e => changePremiumMode(e.target.value as PremiumMode)}>
+                <option value="perBtc">{t("INR per BTC of exposure")}</option><option value="position">{t("INR total for quoted exposure")}</option>
               </select></label>
               {band('entryPremiumLow', 'entryPremiumHigh', 'Observed premium', scenario.premiumMode === 'position' ? 'INR total' : 'INR / BTC')}
               {scenario.premiumMode === 'position' && <div>
                 {field('premiumReferenceBtc', 'BTC exposure covered by the quote', 'BTC', { blank: 0, hint: 'Changing planned quantity leaves this quote reference fixed. Editing the reference reinterprets the quote.' })}
                 <button className="outline" disabled={!Number.isFinite(positionExposure) || positionExposure <= 0}
-                  onClick={() => update('premiumReferenceBtc', positionExposure)}>Use planned BTC exposure as quote reference</button>
+                  onClick={() => update('premiumReferenceBtc', positionExposure)}>{t("Use planned BTC exposure as quote reference")}</button>
               </div>}
               {field('usdInr', 'USD/INR conversion rate', 'INR / USD', { hint: 'Enter INR for one USD. Used for theoretical premiums and Greek changes. BTC levels stay in USD.' })}
               {field('currentIvPct', 'Current IV', '%')}
@@ -305,22 +309,22 @@ function App({ embeddedTheme }: { embeddedTheme?: Theme }) {
               {field('atmIvPct', 'ATM IV for expected move', '%')}
               {field('expectedHours', 'Expected move horizon', 'hours')}
             </div>
-            <details><summary>Pricing assumptions and Greeks <ChevronDown /></summary>
+            <details><summary>{t("Pricing assumptions and Greeks")} <ChevronDown /></summary>
               <div className="fields two">
                 {field('riskFreePct', 'Risk-free rate', '% / year', { blank: 0 })}{field('carryPct', 'Carry / yield', '% / year', { blank: 0 })}
-                <label className="select-field">Greek estimate mode<select value={scenario.greekMode} onChange={e => update('greekMode', e.target.value as GreekMode)}>
-                  <option value="model">Black–Scholes-derived</option><option value="manual">Manual</option>
+                <label className="select-field">{t("Greek estimate mode")}<select value={scenario.greekMode} onChange={e => update('greekMode', e.target.value as GreekMode)}>
+                  <option value="model">{t("Black–Scholes-derived")}</option><option value="manual">{t("Manual")}</option>
                 </select></label>
-                {showManual && <label className="select-field">Manual Greek basis<select value={scenario.greekBasis} onChange={e => changeGreekBasis(e.target.value as GreekBasis)}>
-                  <option value="perBtc">Per BTC of exposure</option><option value="contract">Per contract</option><option value="position">For the quoted position</option>
+                {showManual && <label className="select-field">{t("Manual Greek basis")}<select value={scenario.greekBasis} onChange={e => changeGreekBasis(e.target.value as GreekBasis)}>
+                  <option value="perBtc">{t("Per BTC of exposure")}</option><option value="contract">{t("Per contract")}</option><option value="position">{t("For the quoted position")}</option>
                 </select></label>}
               </div>
               {showManual && <>
-                <p>Enter USD-based Greeks. Delta uses a USD BTC move, gamma is the change in delta per USD move, vega uses one IV percentage point, and theta uses one elapsed day.</p>
+                <p>{t("Enter USD-based Greeks. Delta uses a USD BTC move, gamma is the change in delta per USD move, vega uses one IV percentage point, and theta uses one elapsed day.")}</p>
                 {scenario.greekBasis !== 'perBtc' && <div>
                   {field('greekReferenceBtc', 'BTC exposure covered by these Greeks', 'BTC', { blank: 0, hint: 'Use the original exposure for the quoted contract or position.' })}
                   <button className="outline" disabled={!(scenario.greekBasis === 'contract' ? scenario.exposureBtc > 0 : positionExposure > 0 && Number.isFinite(positionExposure))}
-                    onClick={() => update('greekReferenceBtc', scenario.greekBasis === 'contract' ? scenario.exposureBtc : positionExposure)}>Use current exposure as Greek reference</button>
+                    onClick={() => update('greekReferenceBtc', scenario.greekBasis === 'contract' ? scenario.exposureBtc : positionExposure)}>{t("Use current exposure as Greek reference")}</button>
                 </div>}
                 <div className="fields two">{([
                   ['delta', 'Delta', 'USD / USD'], ['gamma', 'Gamma', 'delta / USD'],
@@ -333,7 +337,7 @@ function App({ embeddedTheme }: { embeddedTheme?: Theme }) {
           <Step number={2} title="Set your BTC exit levels" description="Each USD exit range has its own time and volatility assumptions.">
             <div className="scenario-columns">
               {([['target', 'Take profit'], ['stop', 'Stop loss']] as const).map(([key, label]) => <section className="scenario-box" key={key}>
-                <h3>{label}</h3>
+                <h3>{t(label)}</h3>
                 {band(`${key}SpotLow`, `${key}SpotHigh`, `BTC ${key}`, 'USD / BTC')}
                 {field(`${key}ElapsedHours`, `${label} elapsed time`, 'hours')}
                 {field(`${key}IvChangePp`, `${label} IV change`, 'percentage points', { blank: null, hint: 'Blank keeps current IV. A negative change is allowed if resulting IV is nonnegative.' })}
@@ -346,8 +350,8 @@ function App({ embeddedTheme }: { embeddedTheme?: Theme }) {
               {field('lotSize', 'Quantity increment', 'contracts')}{field('accountCapital', 'Available capital', 'INR')}
               {field('maxRiskPct', 'Risk budget', '% of capital')}{field('premiumStopPct', 'Premium stop assumption', '% below entry')}
             </div>
-            <details><summary>Optional spread, slippage and fees <ChevronDown /></summary>
-              <p>Enter the estimated reduction to the exit quote for spread and slippage. The same percentage and fixed fee apply once on each side. This fee model is hypothetical and has not been verified against CoinDCX.</p>
+            <details><summary>{t("Optional spread, slippage and fees")} <ChevronDown /></summary>
+              <p>{t("Enter the estimated reduction to the exit quote for spread and slippage. The same percentage and fixed fee apply once on each side. This fee model is hypothetical and has not been verified against CoinDCX.")}</p>
               <div className="fields two">
                 {field('spread', 'Spread deduction at exit', 'INR / BTC', { blank: null })}
                 {field('slippage', 'Slippage deduction at exit', 'INR / BTC', { blank: null })}
@@ -359,51 +363,51 @@ function App({ embeddedTheme }: { embeddedTheme?: Theme }) {
           <Step number={4} title="Results" description="Compare hypothetical scenario outcomes at the entered assumptions.">
             {result ? <CalculatorResults result={result} scenario={scenario} />
               : <div className="empty-results">
-                <strong>{calculation.failure || validation.errors.length ? 'Review the calculation inputs.' : 'Complete the scenario to calculate.'}</strong>
-                {calculation.failure && <p role="alert">{calculation.failure}</p>}
-                {!!validation.errors.length && <ul role="alert">{validation.errors.map(e => <li key={e}>{e}</li>)}</ul>}
-                {!!validation.missing.length && <ul>{validation.missing.map(e => <li key={e}>{e}</li>)}</ul>}
+                <strong>{t(calculation.failure || validation.errors.length ? 'Review the calculation inputs.' : 'Complete the scenario to calculate.')}</strong>
+                {calculation.failure && <p role="alert">{t(calculation.failure)}</p>}
+                {!!validation.errors.length && <ul role="alert">{validation.errors.map(e => <li key={e}>{controlLabel(t, e)}</li>)}</ul>}
+                {!!validation.missing.length && <ul>{validation.missing.map(e => <li key={e}>{controlLabel(t, e)}</li>)}</ul>}
               </div>}
           </Step>
         </div>
 
         <section className="panel" id="saved-plans" tabIndex={-1}>
-          <h2>Saved plans</h2>
-          {library.savedIssue && <p className="warning-panel storage-warning" role="alert">{library.savedIssue}</p>}
+          <h2>{t("Saved plans")}</h2>
+          {library.savedIssue && <p className="warning-panel storage-warning" role="alert">{controlLabel(t, library.savedIssue)}</p>}
           <div className="save-row">
-            <label className="scenario-name"><span>Scenario name</span><input value={name} onChange={e => {
+            <label className="scenario-name"><span>{t("Scenario name")}</span><input value={name} onChange={e => {
               const title = e.target.value;
               setName(title);
               draftMetadata.current = { ...draftMetadata.current, name: title };
               act(() => writeDraft(scenario, undefined, draftMetadata.current));
-            }} placeholder="Optional" /></label>
-            <button className="primary" onClick={save} disabled={!result}>Save scenario</button>
-            <button className="outline" onClick={exportFile} disabled={!result}><Download /> Export</button>
-            <label className="outline upload"><Upload /> Import JSON<input type="file" accept="application/json,.json" onChange={e => {
+            }} placeholder={t("Optional")} /></label>
+            <button className="primary" onClick={save} disabled={!result}>{t("Save scenario")}</button>
+            <button className="outline" onClick={exportFile} disabled={!result}><Download /> {t("Export")}</button>
+            <label className="outline upload"><Upload /> {t("Import JSON")}<input type="file" accept="application/json,.json" onChange={e => {
               const input = e.currentTarget;
               void importFile(input.files?.[0]);
               input.value = '';
             }} /></label>
-            <button className="outline" onClick={() => void copy()} disabled={!result}>Copy summary</button>
+            <button className="outline" onClick={() => void copy()} disabled={!result}>{t("Copy summary")}</button>
           </div>
-          {library.saved.length === 0 && <p>No saved plans yet.</p>}
+          {library.saved.length === 0 && <p>{t("No saved plans yet.")}</p>}
           {library.saved.length > 0 && <ul className="plan-list">{library.saved.map(item => <li key={libraryKey(item)}>
             <button className="outline" onClick={() => load(item.scenario, item.name, { id: item.id, createdAt: item.createdAt })}>{item.name}</button>
-            <button className="outline" onClick={() => rename(item)} aria-label={`Rename ${item.name}`}>Rename</button>
-            <button className="outline" aria-label={`Delete ${item.name}`} onClick={() => {
-              if (window.confirm(`Delete "${item.name}" from saved plans?`)) act(() => {
+            <button className="outline" onClick={() => rename(item)} aria-label={t('Rename {name}', { name: item.name })}>{t("Rename")}</button>
+            <button className="outline" aria-label={t('Delete {name}', { name: item.name })} onClick={() => {
+              if (window.confirm(t('Delete "{name}" from saved plans?', { name: item.name }))) act(() => {
                 deleteSaved(item); setLibrary(readLibrary()); setNotice('Saved plan removed.');
               });
-            }}>Delete</button>
+            }}>{t("Delete")}</button>
           </li>)}</ul>}
-          {library.pending.length > 0 && <details><summary>Recover older plans or drafts</summary>
+          {library.pending.length > 0 && <details><summary>{t("Recover older plans or drafts")}</summary>
             <ul className="plan-list">{library.pending.map(item => <li key={item.origin}>
-              <button className="outline" onClick={() => setRecovering(item)}>Recover {item.name} {item.draft ? '' : `(V${item.version})`}</button>
+              <button className="outline" onClick={() => setRecovering(item)}>{t("Recover")} {item.name} {item.draft ? '' : `(V${item.version})`}</button>
             </li>)}</ul>
           </details>}
           {recovering && <LegacyRecovery key={recovering.origin} legacy={recovering} recover={recover} cancel={() => setRecovering(null)} />}
           <button className="outline clear-button" onClick={() => {
-            if (!window.confirm('Clear all saved OptionPilot plans and drafts on this device, including legacy copies? Theme settings will be kept.')) return;
+            if (!window.confirm(t('Clear all saved OptionPilot plans and drafts on this device, including legacy copies? Theme settings will be kept.'))) return;
             act(() => {
               clearCalculatorData();
               setLibrary(readLibrary());
@@ -414,16 +418,14 @@ function App({ embeddedTheme }: { embeddedTheme?: Theme }) {
               setRecovering(null);
               setNotice('Local calculator data cleared.');
             });
-          }}>Clear local calculator data</button>
+          }}>{t("Clear local calculator data")}</button>
         </section>
 
         <section className="panel" id="calculator-help" tabIndex={-1}>
-          <h2>Calculation assumptions</h2>
-          <p>Black–Scholes models European exercise under constant volatility, rates and carry.
-            Entry calibration adds a constant premium offset. Greek estimates are local approximations.
-            Verify contract denomination, exposure, Greek units and fee terms before using exchange quotes.</p>
+          <h2>{t("Calculation assumptions")}</h2>
+          <p>{t("Black–Scholes models European exercise under constant volatility, rates and carry. Entry calibration adds a constant premium offset. Greek estimates are local approximations. Verify contract denomination, exposure, Greek units and fee terms before using exchange quotes.")}</p>
         </section>
-        <footer>OptionPilot · Local calculator · No live quotes or order execution</footer>
+        <footer>{t("OptionPilot · Local calculator · No live quotes or order execution")}</footer>
       </div>
     </Content>
   </div>;

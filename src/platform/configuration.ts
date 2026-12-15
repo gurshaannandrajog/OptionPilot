@@ -1,4 +1,6 @@
-import { bounded, defaultOuter, fits, gridIds, presentations, regions, showTile } from './grid';
+import { bounded, defaultOuter, fits, gridIds, presentations, regions, scalarPresentations, showTile } from './grid';
+import type { GridId } from './grid';
+import { validTable } from './tableSettings';
 import type { Grid, Layout, Rect, Tile } from './grid';
 import { chartTypes, colors, defaultChart, indicatorGraphId, indicatorIds, overlayIds, scales, timeframes } from './chartConfig';
 import type { ChartConfig } from './chartConfig';
@@ -44,8 +46,10 @@ export function validChart(value: unknown): value is ChartConfig {
     && levels.every(level => record(level) && finite(level.price) && typeof level.label === 'string' && level.label.length <= 60);
 }
 
-function validGrid(value: unknown, known: ReadonlySet<string>, convertible: ReadonlySet<string>): value is Grid {
-  if (!record(value) || !choice(presentations, value.presentation) || !Array.isArray(value.items)
+function validGrid(value: unknown, id: GridId, known: ReadonlySet<string>, convertible: ReadonlySet<string>): value is Grid {
+  if (!record(value) || !choice(id === 'graphs' ? presentations : scalarPresentations, value.presentation)
+    || (value.table !== undefined && (id === 'graphs' || !validTable(value.table)))
+    || (value.locked !== undefined && (id !== 'information' || typeof value.locked !== 'boolean')) || !Array.isArray(value.items)
     || value.items.length > known.size) return false;
   const ids = new Set<string>();
   const occupied: Rect[] = [];
@@ -96,7 +100,7 @@ export function validDashboard(value: unknown, asset: Asset, page: WorkspacePage
   for (const id of gridIds) {
     const known = new Set(catalogue[id].map(entry => entry.id));
     const convertible = id === 'cards' || id === 'markets' ? chartIds : new Set<string>();
-    if (!validGrid(value.grids[id], known, convertible)) return false;
+    if (!validGrid(value.grids[id], id, known, convertible)) return false;
   }
   const validKeys = new Set([
     ...catalogue.cards.filter(metric => metric.chart).map(metric => 'cards:' + metric.id),

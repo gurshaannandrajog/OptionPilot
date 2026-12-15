@@ -1,10 +1,14 @@
-import { bounded, unitSize } from './grid';
+import { bounded, fits, unitSize } from './grid';
 import type { Rect, Size } from './grid';
 
 export type Subdivision = 'wide' | 'tall';
 export interface ReflowItem { id: string; rect?: Rect; preferred: Rect; minimum?: Size }
 export interface ReflowResult { placements: Record<string, Rect>; overflow: string[] }
 interface Capability { cells: Size; surface: Size }
+
+export function focusedPlacement(rect: Rect, occupied: readonly Rect[], bounds: Size, minimum: Size = unitSize) {
+  return rect.w >= minimum.w && rect.h >= minimum.h && fits(rect, occupied, bounds);
+}
 
 export function innerBounds(outer: Size, orientation: Subdivision): Size {
   return orientation === 'wide' ? { w: 3 * outer.w, h: 2 * outer.h } : { w: 2 * outer.w, h: 3 * outer.h };

@@ -1,11 +1,17 @@
+import type { TableSettings } from './tableSettings';
+
 export const gridSize = 3;
 export const fixedBounds = { w: gridSize, h: gridSize };
 export const regions = ['cards', 'graphs', 'markets'] as const;
 export const gridIds = [...regions, 'information'] as const;
 export const presentations = ['grid', 'list', 'strip'] as const;
+export const scalarPresentations = [...presentations, 'table'] as const;
+export const presentationNames: Record<Presentation, string> = {
+  grid: 'Grid', list: 'Vertical list', strip: 'Horizontal strip', table: 'Table',
+};
 export type Region = typeof regions[number];
 export type GridId = typeof gridIds[number];
-export type Presentation = typeof presentations[number];
+export type Presentation = typeof scalarPresentations[number];
 export interface Size { w: number; h: number }
 export interface Rect extends Size { x: number; y: number }
 export interface Tile {
@@ -15,7 +21,7 @@ export interface Tile {
   chartOnly: boolean;
   informationPeriod?: '1D' | '1W';
 }
-export interface Grid { items: Tile[]; presentation: Presentation }
+export interface Grid { items: Tile[]; presentation: Presentation; table?: TableSettings; locked?: boolean }
 export interface Layout {
   outer: Record<Region, Rect>;
   hidden: Region[];

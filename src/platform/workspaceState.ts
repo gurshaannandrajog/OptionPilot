@@ -2,7 +2,9 @@ import { defaultDashboard, validChart, validDashboard, workspaceCatalogue } from
 import type { DashboardConfig } from './configuration';
 import { defaultChart, timeframes } from './chartConfig';
 import type { ChartConfig } from './chartConfig';
-import { bounded, fits, fixedBounds, presentations, regions, tileMinimum, unitSize } from './grid';
+import { bounded, fits, fixedBounds, presentations, regions, scalarPresentations, tileMinimum, unitSize } from './grid';
+import { validTable } from './tableSettings';
+import type { TableSettings } from './tableSettings';
 import type { Grid, Presentation, Rect, Region, Size, Tile } from './grid';
 import { chooseSubdivision, innerBounds, projectRect, reflow } from './workspaceGeometry';
 import type { Subdivision } from './workspaceGeometry';
@@ -13,7 +15,7 @@ export type WorkspaceId = typeof workspaceIds[number];
 export const maxConfigured = 54;
 export type Timeframe = ChartConfig['timeframe'];
 export interface WorkspaceTile extends Tile { definitionId: string; preferred: Rect; overflow: boolean; timeframeOverride?: Timeframe | null }
-export interface WorkspaceGrid { items: WorkspaceTile[]; presentation: Presentation; subdivision: Subdivision }
+export interface WorkspaceGrid { items: WorkspaceTile[]; presentation: Presentation; subdivision: Subdivision; table?: TableSettings }
 export interface PrimaryConfig extends Omit<DashboardConfig, 'grids'> {
   grids: Record<Region, WorkspaceGrid>;
   timeframes?: Partial<Record<Region, Timeframe>>;
@@ -100,7 +102,25 @@ function migrateGrid(grid: Grid, outer: Rect, empty: boolean): WorkspaceGrid {
     const rect = projectRect(item.rect, fixedBounds, bounds);
     return { ...item, definitionId: item.id, rect, preferred: rect, overflow: false };
   });
-  return { subdivision, presentation: grid.presentation, items: arrangeItems(items, bounds, undefined, 'compact')! };
+  return { subdivision, presentation: grid.presentation, items: arrangeItems(items, bounds, undefined, 'compact')!,
+    ...(grid.table && { table: structuredClone(grid.table) }) };
+}
+
+export function analyticalTerminal(asset: Asset, page: WorkspacePage): DashboardState {
+  const legacy = defaultDashboard(asset, page);
+  return migrateDashboard({
+    ...legacy,
+    outer: {
+      graphs: { x: 0, y: 0, w: 2, h: 3 },
+      cards: { x: 2, y: 0, w: 1, h: 1 },
+      markets: { x: 2, y: 1, w: 1, h: 2 },
+    },
+    grids: {
+      ...legacy.grids,
+      cards: { ...legacy.grids.cards, presentation: 'table' },
+      markets: { ...legacy.grids.markets, presentation: 'table' },
+    },
+  }, asset, page);
 }
 
 export function migrateDashboard(legacy: DashboardConfig, asset: Asset, page: WorkspacePage): DashboardState {
@@ -143,7 +163,9 @@ export function validPrimary(value: unknown, asset: Asset, page: WorkspacePage):
   const chartKeys = new Set<string>();
   for (const region of regions) {
     const outer = value.outer[region], grid = value.grids[region];
-    if (!rectangle(outer) || !fits(outer, outerPlaced) || !object(grid) || !includes(presentations, grid.presentation)
+    if (!rectangle(outer) || !fits(outer, outerPlaced) || !object(grid)
+      || !includes(region === 'graphs' ? presentations : scalarPresentations, grid.presentation)
+      || (grid.table !== undefined && (region === 'graphs' || !validTable(grid.table)))
       || (grid.subdivision !== 'wide' && grid.subdivision !== 'tall') || !Array.isArray(grid.items)
       || grid.items.length > maxConfigured) return false;
     outerPlaced.push(outer);
