@@ -1,11 +1,11 @@
 # Changelog
 
-## 3.2.0 — Increment 1C Design System and Personalization (Stage A candidate, 16 December 2026)
+## 3.2.0 — Increment 1C Design System and Personalization (16 December 2026)
 
 - Added adaptive section focus with canonical edits, scalar Tables and an editable Analytical Terminal template.
 - Added dedicated Settings, four UI languages, local themes and fonts, profile and notifications, and scoped preference import, export and reset.
 - Added shared financial display formatting and corrected attached indicator pane formatting. Added product information, Academy topics and guest account previews.
-- Closed independent review findings `AUD-011–016` (including `AUD-012` bounded preference preservation and typed storage semantics), recorded owner desktop acceptance and independent **Go**, and deferred `CR-050–054` and bundle optimization to the next batch. [Verification](docs/VERIFICATION.md#increment-1c-local-verification)
+- Closed independent review findings `AUD-011–016`, including `AUD-012` bounded preference preservation and typed storage semantics. Independent review returned **Go**. The owner accepted the desktop build and hosted preview, and Stage B production verification passed. `CR-050–054`, `AUD-010` and bundle optimization remain deferred. [Production verification](docs/VERIFICATION.md#v320-stage-b-production-verification)
 
 ## 3.1.0 — Common Data Feed and technical indicators (15 December 2026)
 
