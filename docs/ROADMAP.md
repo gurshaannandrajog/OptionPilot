@@ -24,17 +24,18 @@ Develop the existing application incrementally. Plan the current increment in de
 
 ## 2. Development sequence
 
-Calculator V2.0.0 is the released baseline at `bdf8a64`. The platform foundation is in local owner review on `feature/platform-increment-0-ui`. See [current status](PROJECT_STATUS.md) for the verification and release evidence.
+Calculator v2.0.0 is the historical calculator baseline at `bdf8a64`. The platform foundation was released in v3.0.0. The latest recorded release is v3.2.0. See [current status](PROJECT_STATUS.md) for verification and release evidence.
 
 | Stage | Outcome | Status at issue |
 | --- | --- | --- |
 | Preparation | Calculator V2 stabilisation, audit and approved release; platform documentation | Complete at the V2.0.0 merge baseline |
 | 0 | UI skeleton and calculator integration | Released and complete in v3.0.0. [Production verification](VERIFICATION.md#v300-stage-b-production-verification) passed. |
-| 0 refinement | Dynamic primary workspaces, resize overflow, focus and templates | Implemented and verified locally with regular-only manual vertical-scale persistence |
+| 0 refinement | Dynamic primary workspaces, resize overflow, focus and templates | Released in v3.0.0 with regular-only manual vertical-scale persistence |
 | Doc Milestone A | Strategy, risk-based methodology & Increment 0 completion consolidation | Complete locally |
 | Doc Milestone B | Consolidate completed parallel research drafts & 1A spec | Consolidated in `docs/research/`, `docs/business/`, `ADR-0005–0008` and `OP-INC-01A` v0.1 with Batch 1 approved |
 | 1A | Common data feed network | Released and closed in v3.1.0 |
 | 1B | Shared technical indicator engine | Released and closed in v3.1.0 |
+| 1C | Design system and personalization | Released and closed in v3.2.0 |
 | 2 | Futures calculations | Planned |
 | 3 | Spot calculations | Planned |
 | 4 | Options calculations | Planned |
@@ -107,7 +108,7 @@ Exit gate: validated numerical fixtures/reference outputs, warm-up and missing-d
 
 ### Increment 1C and the account architecture track
 
-[OP-INC-01C v0.2](increments/increment-01c-design-system.md) is approved for local implementation. It covers design tokens, workspace focus and tables, Settings, local personalization, formatting, transparency pages and the Academy and guest access foundations. The [product workstreams](increments/increment-01c-workstreams.md) record the approved batching model. Schedule [account and security architecture](decisions/0011-account-infrastructure-roadmap.md) soon after 1C. Its implementation depends on separate identity, authorization and migration requirements.
+[OP-INC-01C v0.2](increments/increment-01c-design-system.md) was released and closed in v3.2.0. It covers design tokens, workspace focus and tables, Settings, local personalization, formatting, transparency pages and the Academy and guest access foundations. The [product workstreams](increments/increment-01c-workstreams.md) record the approved batching model. Schedule [account and security architecture](decisions/0011-account-infrastructure-roadmap.md) soon after 1C. Its implementation depends on separate identity, authorization and migration requirements. [Stage B record](VERIFICATION.md#v320-stage-b-production-verification)
 
 | Increment | Scope and deliverable |
 | --- | --- |

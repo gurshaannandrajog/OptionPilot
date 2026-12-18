@@ -264,7 +264,7 @@ On 15 December 2026 the owner accepted the combined independent Go, the implemen
 
 ## Increment 1C owner approval
 
-On 15 December 2026 the owner explicitly approved OP-INC-01C v0.2, UX-01–20, WP-A–T and the five automatic internal verification gates. The attached specification is preserved as issued. This approval supersedes its proposal status. The local main, origin/main and v3.1.0 tag resolve to the specified merge. CR-030–049 were available after CR-029. AUD-009 is in scope for presentation correction. AUD-010 remains deferred. Release actions require separate authorization. [Approved specification](increments/increment-01c-design-system.md) · [Traceability](increments/increment-01c-traceability.md)
+On 15 December 2026 the owner explicitly approved OP-INC-01C v0.2, UX-01–20, WP-A–T and the five automatic internal verification gates. The attached specification is preserved as issued. This approval supersedes its proposal status. At the approval checkpoint, local `main`, `origin/main` and the `v3.1.0` tag resolved to the specified merge. CR-030–049 were available after CR-029. AUD-009 is in scope for presentation correction. AUD-010 remains deferred. Release actions require separate authorization. [Approved specification](increments/increment-01c-design-system.md) · [Traceability](increments/increment-01c-traceability.md)
 
 | Change | Approved scope | Requirement |
 | --- | --- | --- |
@@ -289,11 +289,11 @@ On 15 December 2026 the owner explicitly approved OP-INC-01C v0.2, UX-01–20, W
 | CR-048 | Auth/admin architecture planning | UX-20 |
 | CR-049 | Parallel product-development workstreams | UX-20 |
 
-The approved CR-030–049 changes are implemented on the local Increment 1C branch. All five internal checks passed. AUD-009 is corrected through shared price formats with attached and standalone study parity verified. The financial-format checks separately cover grouped crores. AUD-010 remains deferred. Targeted independent review, owner acceptance and release authorization are separate. [Traceability](increments/increment-01c-traceability.md) · [Evidence](VERIFICATION.md#increment-1c-local-verification)
+At the internal implementation checkpoint, all five checks passed for the approved CR-030–049 changes on the Increment 1C branch. AUD-009 is corrected through shared price formats with attached and standalone study parity verified. The financial-format checks separately cover grouped crores. AUD-010 remains deferred. Targeted independent review, owner acceptance and release authorization followed at separate gates. [Traceability](increments/increment-01c-traceability.md) · [Evidence](VERIFICATION.md#increment-1c-local-verification)
 
 ## Increment 1C independent review findings and remediation
 
-On 15 December 2026 the targeted independent review returned **Conditional Go** and identified two Medium and four Low findings (`AUD-011–016`). The remediation batch addresses `AUD-011–013` and `AUD-015–016` while retaining `AUD-014` non-destructive rollback handling. Targeted independent recheck and owner acceptance remain separate.
+On 15 December 2026 the targeted independent review returned **Conditional Go** and identified two Medium and four Low findings (`AUD-011–016`). The remediation batch addressed `AUD-011–013` and `AUD-015–016` while retaining `AUD-014` non-destructive rollback handling. The targeted independent recheck and owner acceptance are recorded below.
 
 | ID | Severity & finding | Remediation and disposition | Trace |
 | --- | --- | --- | --- |
@@ -306,7 +306,9 @@ On 15 December 2026 the targeted independent review returned **Conditional Go** 
 
 ## Increment 1C Stage A acceptance and deferred next-batch requirements
 
-On 16 December 2026, following desktop acceptance, independent technical **Go** (including final `AUD-012` confirmation), and closure of `AUD-011–016`, the owner authorized **v3.2.0 Stage A** release preparation (`feature/increment-01c-design-system`, PR to `main`, CI, and Cloudflare Pages preview verification). Stage B (merge to `main`, production deployment, version tag, and GitHub Release) remains unauthorized.
+On 16 December 2026, following desktop acceptance, independent technical **Go** (including final `AUD-012` confirmation), and closure of `AUD-011–016`, the owner authorized **v3.2.0 Stage A** release preparation (`feature/increment-01c-design-system`, PR to `main`, CI, and Cloudflare Pages preview verification). At the Stage A decision, Stage B still required separate authorization.
+
+Later on 16 December, the owner accepted the hosted preview and separately authorized Stage B. Increment 1C was released and closed in v3.2.0. [Stage B release and verification](VERIFICATION.md#v320-stage-b-production-verification)
 
 The following five UI refinements are allocated as **proposed next-batch requirements** (not implemented in `v3.2.0`):
 
@@ -327,6 +329,6 @@ Performance backlog items (bundle splitting, route lazy loading, and locale cata
 - Table-enabled dashboards and templates may be unavailable under `v3.1.0` rollback, with existing non-destructive preservation behavior.
 - Native-speaker financial terminology validation remains outstanding.
 - Physical-touch, screen-reader, and broader browser verification remain outstanding.
-- Owner physical-mobile acceptance remains pending for the hosted preview.
+- Owner physical-mobile acceptance remains open. The Stage B record documents acceptance of the hosted preview, with automated mobile coverage limited to emulation.
 - Actual online authentication, administration, billing, and usage enforcement remain architecture plans.
 - Bundle optimization remains deferred.
